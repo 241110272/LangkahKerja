@@ -6,8 +6,13 @@ import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
+import 'applicant_detail.dart';
+import 'assessments.dart';
 import 'detail.dart';
+import 'events.dart';
+import 'forum.dart';
 import 'job_form.dart';
+import 'talent_search.dart';
 
 class EmployerShell extends StatefulWidget {
   const EmployerShell({super.key, required this.store, required this.auth});
@@ -69,6 +74,16 @@ class _EmployerShellState extends State<EmployerShell> {
     ],
     selectedIndex: tab,
     onSelect: goToTab,
+    actions: [
+      IconButton(
+        tooltip: 'Forum Karier',
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => ForumPage(store: store)),
+        ),
+        icon: const Icon(Icons.forum_outlined),
+      ),
+    ],
     body: IndexedStack(
       index: tab,
       children: [
@@ -138,6 +153,27 @@ class EmployerJobsTab extends StatelessWidget {
                 label: const Text('Pasang lowongan'),
               ),
             ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey('employer-events'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('Acara Rekrutmen')),
+                      body: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                        child: EmployerEventsView(store: store),
+                      ),
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.event_outlined, size: 18),
+                label: const Text('Acara Rekrutmen'),
+              ),
+            ),
             const SizedBox(height: 18),
             SectionHeader('${jobs.length} lowongan'),
             const SizedBox(height: 10),
@@ -170,6 +206,13 @@ class EmployerJobsTab extends StatelessWidget {
                   ),
                   onEdit: () => onEditJob(job),
                   onDelete: () => _delete(context, job),
+                  onAssessment: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          AssessmentBuilderPage(store: store, job: job),
+                    ),
+                  ),
                 ),
               ),
         ],
@@ -186,6 +229,7 @@ class _EmployerJobCard extends StatelessWidget {
     required this.onPreview,
     required this.onEdit,
     required this.onDelete,
+    required this.onAssessment,
   });
   final Job job;
   final int applicantCount;
@@ -193,6 +237,7 @@ class _EmployerJobCard extends StatelessWidget {
   final VoidCallback onPreview;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onAssessment;
 
   @override
   Widget build(BuildContext context) => AppCard(
@@ -267,6 +312,7 @@ class _EmployerJobCard extends StatelessWidget {
             ),
             TextButton(onPressed: onPreview, child: const Text('Pratinjau')),
             TextButton(onPressed: onEdit, child: const Text('Ubah')),
+            TextButton(onPressed: onAssessment, child: const Text('Tes')),
             IconButton(
               tooltip: 'Hapus lowongan',
               onPressed: onDelete,
@@ -327,7 +373,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
   Future<void> _changeStatus(Map<String, dynamic> applicant) async {
     final name = '${applicant['candidateName'] ?? 'Pelamar'}';
     final current = '${applicant['status'] ?? 'Ditinjau'}';
-    const statuses = ['Ditinjau', 'Wawancara', 'Diterima', 'Ditolak'];
+    const statuses = ['Ditinjau', 'Tes', 'Wawancara', 'Diterima', 'Ditolak'];
     await showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -425,7 +471,22 @@ class ApplicantsTabState extends State<ApplicantsTab> {
                   )
                 : null,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('open-talent-search'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => TalentSearchPage(store: store),
+                ),
+              ),
+              icon: const Icon(Icons.person_search_outlined, size: 18),
+              label: const Text('Cari Kandidat'),
+            ),
+          ),
+          const SizedBox(height: 14),
           if (!hasJobs)
             EmptyState(
               icon: Icons.people_outline_rounded,
@@ -501,6 +562,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
                     for (final status in const [
                       'all',
                       'Ditinjau',
+                      'Tes',
                       'Wawancara',
                       'Diterima',
                       'Ditolak',
@@ -540,6 +602,15 @@ class ApplicantsTabState extends State<ApplicantsTab> {
                       applicant: applicant,
                       onChangeStatus: () => _changeStatus(applicant),
                       onDelete: () => _deleteApplicant(applicant),
+                      onOpen: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => ApplicantDetailPage(
+                            store: store,
+                            applicantId: '${applicant['id']}',
+                          ),
+                        ),
+                      ),
                     ),
                   ),
               if (filtering && applicants.isNotEmpty)
@@ -563,10 +634,12 @@ class _ApplicantCard extends StatelessWidget {
     required this.applicant,
     required this.onChangeStatus,
     required this.onDelete,
+    required this.onOpen,
   });
   final Map<String, dynamic> applicant;
   final VoidCallback onChangeStatus;
   final VoidCallback onDelete;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -577,6 +650,7 @@ class _ApplicantCard extends StatelessWidget {
     final notes = '${applicant['notes'] ?? ''}'.trim();
     return AppCard(
       padding: const EdgeInsets.all(16),
+      onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -647,6 +721,12 @@ class _ApplicantCard extends StatelessWidget {
           const Divider(),
           Row(
             children: [
+              TextButton.icon(
+                onPressed: onOpen,
+                icon: const Icon(Icons.person_search_outlined, size: 18),
+                label: const Text('Tinjau'),
+              ),
+              const SizedBox(width: 4),
               TextButton.icon(
                 onPressed: onChangeStatus,
                 icon: const Icon(Icons.edit_note_rounded, size: 18),

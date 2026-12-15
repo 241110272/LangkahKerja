@@ -18,9 +18,20 @@ class AgendaPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
+    listenable: Listenable.merge([store, store.features]),
     builder: (context, _) {
       final now = DateTime.now();
+      final interviews =
+          store.features.interviews
+              .where(
+                (i) => i['status'] == 'confirmed' && i['chosenStart'] != null,
+              )
+              .toList()
+            ..sort(
+              (a, b) => '${a['chosenStart'] ?? ''}'.compareTo(
+                '${b['chosenStart'] ?? ''}',
+              ),
+            );
       final upcoming = <MapEntry<String, DateTime>>[];
       final past = <MapEntry<String, DateTime>>[];
       for (final entry in store.followUps.entries) {
@@ -39,7 +50,70 @@ class AgendaPage extends StatelessWidget {
                   'Pengingat tindak lanjut dan wawancara yang kamu catat.',
             ),
             const SizedBox(height: 16),
-            if (upcoming.isEmpty && past.isEmpty)
+            if (interviews.isNotEmpty) ...[
+              SectionHeader('Wawancara terkonfirmasi (${interviews.length})'),
+              const SizedBox(height: 8),
+              for (final invite in interviews)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AppCard(
+                    padding: const EdgeInsets.all(14),
+                    onTap: () {
+                      final job =
+                          store.applicationJobs['${invite['jobId']}'] ??
+                          store.jobs
+                              .where((j) => j.id == invite['jobId'])
+                              .firstOrNull;
+                      if (job != null) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => JobDetail(job: job, store: store),
+                          ),
+                        );
+                      }
+                    },
+                    child: Row(
+                      children: [
+                        const Icon(Icons.video_call_outlined, color: plum),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${invite['jobTitle'] ?? 'Wawancara'} · ${invite['company'] ?? ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${formatDateTime(context, DateTime.parse('${invite['chosenStart']}').toLocal())} · ${invite['mode'] ?? ''}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 6),
+            ],
+            if (upcoming.isEmpty && past.isEmpty && interviews.isEmpty)
               const EmptyState(
                 icon: Icons.event_available_outlined,
                 title: 'Belum ada agenda',

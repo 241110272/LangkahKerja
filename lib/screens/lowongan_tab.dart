@@ -6,6 +6,7 @@ import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
+import 'events.dart';
 
 class LowonganTab extends StatefulWidget {
   const LowonganTab({
@@ -24,6 +25,7 @@ class _LowonganTabState extends State<LowonganTab> {
   String city = '', jobType = '';
   int days = 0;
   bool remote = false, matching = false, newest = true;
+  bool _showEvents = false;
 
   JobStore get store => widget.store;
   bool get hasActiveFilters =>
@@ -423,215 +425,271 @@ class _LowonganTabState extends State<LowonganTab> {
         if (jobType.isNotEmpty) 1,
         if (days != 0) 1,
       ].length;
-      return RefreshIndicator(
-        onRefresh: () async => store.refreshJobs(),
-        child: ListView(
-          key: const PageStorageKey('lowongan-tab'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          children: [
-            const PageTitle(
-              'Lowongan',
-              subtitle: 'Temukan pekerjaan yang sesuai dengan langkahmu.',
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Lowongan')),
+                ButtonSegment(value: true, label: Text('Acara')),
+              ],
+              selected: {_showEvents},
+              onSelectionChanged: (value) =>
+                  setState(() => _showEvents = value.first),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('explore-search'),
-                    controller: widget.searchController,
-                    maxLength: 250,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (value) => store.rememberSearch(value),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: 'Cari posisi atau perusahaan',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: widget.searchController.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Hapus pencarian',
-                              onPressed: () {
-                                widget.searchController.clear();
-                                setState(() {});
-                              },
-                              icon: const Icon(Icons.close_rounded, size: 19),
+          ),
+          Expanded(
+            child: _showEvents
+                ? SeekerEventsView(store: store)
+                : RefreshIndicator(
+                    onRefresh: () async => store.refreshJobs(),
+                    child: ListView(
+                      key: const PageStorageKey('lowongan-tab'),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                      children: [
+                        const PageTitle(
+                          'Lowongan',
+                          subtitle:
+                              'Temukan pekerjaan yang sesuai dengan langkahmu.',
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                key: const ValueKey('explore-search'),
+                                controller: widget.searchController,
+                                maxLength: 250,
+                                textInputAction: TextInputAction.search,
+                                onChanged: (_) => setState(() {}),
+                                onSubmitted: (value) =>
+                                    store.rememberSearch(value),
+                                decoration: InputDecoration(
+                                  counterText: '',
+                                  hintText: 'Cari posisi atau perusahaan',
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffixIcon:
+                                      widget.searchController.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          tooltip: 'Hapus pencarian',
+                                          onPressed: () {
+                                            widget.searchController.clear();
+                                            setState(() {});
+                                          },
+                                          icon: const Icon(
+                                            Icons.close_rounded,
+                                            size: 19,
+                                          ),
+                                        ),
+                                ),
+                              ),
                             ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Badge(
-                  isLabelVisible: activeFilterCount > 0,
-                  label: Text('$activeFilterCount'),
-                  backgroundColor: plum,
-                  child: IconButton.filledTonal(
-                    tooltip: 'Filter lowongan',
-                    style: IconButton.styleFrom(
-                      backgroundColor: lavender,
-                      foregroundColor: plum,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      fixedSize: const Size(52, 52),
-                    ),
-                    onPressed: _showFilters,
-                    icon: const Icon(Icons.tune_rounded),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (hasActiveFilters)
-                  TextButton.icon(
-                    onPressed: _saveSearch,
-                    icon: const Icon(Icons.bookmark_add_outlined, size: 17),
-                    label: const Text('Simpan pencarian'),
-                  ),
-                TextButton.icon(
-                  onPressed: _showSavedSearches,
-                  icon: const Icon(Icons.manage_search_rounded, size: 18),
-                  label: Text(
-                    'Pencarian tersimpan (${store.savedSearches.length})',
-                  ),
-                ),
-              ],
-            ),
-            if (widget.searchController.text.isEmpty &&
-                store.recentSearches.isNotEmpty)
-              SizedBox(
-                height: 40,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    const Center(
-                      child: Icon(
-                        Icons.history_rounded,
-                        size: 17,
-                        color: muted,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    for (final query in store.recentSearches.take(5))
-                      Padding(
-                        padding: const EdgeInsets.only(right: 7),
-                        child: ActionChip(
-                          label: Text(query),
-                          onPressed: () {
-                            widget.searchController.text = query;
-                            setState(() {});
-                          },
+                            const SizedBox(width: 8),
+                            Badge(
+                              isLabelVisible: activeFilterCount > 0,
+                              label: Text('$activeFilterCount'),
+                              backgroundColor: plum,
+                              child: IconButton.filledTonal(
+                                tooltip: 'Filter lowongan',
+                                style: IconButton.styleFrom(
+                                  backgroundColor: lavender,
+                                  foregroundColor: plum,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  fixedSize: const Size(52, 52),
+                                ),
+                                onPressed: _showFilters,
+                                icon: const Icon(Icons.tune_rounded),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                  ],
-                ),
-              ),
-            if (activeFilterCount > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Wrap(
-                  spacing: 7,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (city.isNotEmpty)
-                      InputChip(
-                        label: Text(city),
-                        onDeleted: () => setState(() => city = ''),
-                      ),
-                    if (jobType.isNotEmpty)
-                      InputChip(
-                        label: Text(jobType),
-                        onDeleted: () => setState(() => jobType = ''),
-                      ),
-                    if (days != 0)
-                      InputChip(
-                        label: Text('$days hari terakhir'),
-                        onDeleted: () => setState(() => days = 0),
-                      ),
-                    if (remote)
-                      InputChip(
-                        label: const Text('Remote'),
-                        onDeleted: () => setState(() => remote = false),
-                      ),
-                    if (matching)
-                      InputChip(
-                        label: const Text('Sesuai minat'),
-                        onDeleted: () => setState(() => matching = false),
-                      ),
-                    TextButton(
-                      onPressed: _clearAll,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(40, 36),
-                      ),
-                      child: const Text('Hapus semua'),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 12),
-            SectionHeader(
-              '${results.length} lowongan',
-              action: PopupMenuButton<bool>(
-                tooltip: 'Urutkan lowongan',
-                initialValue: newest,
-                onSelected: (value) => setState(() => newest = value),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: true, child: Text('Terbaru')),
-                  PopupMenuItem(value: false, child: Text('Terlama')),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        newest ? 'Terbaru' : 'Terlama',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: plum,
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (hasActiveFilters)
+                              TextButton.icon(
+                                onPressed: _saveSearch,
+                                icon: const Icon(
+                                  Icons.bookmark_add_outlined,
+                                  size: 17,
+                                ),
+                                label: const Text('Simpan pencarian'),
+                              ),
+                            TextButton.icon(
+                              onPressed: _showSavedSearches,
+                              icon: const Icon(
+                                Icons.manage_search_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                'Pencarian tersimpan (${store.savedSearches.length})',
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 3),
-                      const Icon(Icons.south_rounded, size: 14, color: plum),
-                    ],
+                        if (widget.searchController.text.isEmpty &&
+                            store.recentSearches.isNotEmpty)
+                          SizedBox(
+                            height: 40,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                const Center(
+                                  child: Icon(
+                                    Icons.history_rounded,
+                                    size: 17,
+                                    color: muted,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                for (final query in store.recentSearches.take(
+                                  5,
+                                ))
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 7),
+                                    child: ActionChip(
+                                      label: Text(query),
+                                      onPressed: () {
+                                        widget.searchController.text = query;
+                                        setState(() {});
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        if (activeFilterCount > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Wrap(
+                              spacing: 7,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (city.isNotEmpty)
+                                  InputChip(
+                                    label: Text(city),
+                                    onDeleted: () => setState(() => city = ''),
+                                  ),
+                                if (jobType.isNotEmpty)
+                                  InputChip(
+                                    label: Text(jobType),
+                                    onDeleted: () =>
+                                        setState(() => jobType = ''),
+                                  ),
+                                if (days != 0)
+                                  InputChip(
+                                    label: Text('$days hari terakhir'),
+                                    onDeleted: () => setState(() => days = 0),
+                                  ),
+                                if (remote)
+                                  InputChip(
+                                    label: const Text('Remote'),
+                                    onDeleted: () =>
+                                        setState(() => remote = false),
+                                  ),
+                                if (matching)
+                                  InputChip(
+                                    label: const Text('Sesuai minat'),
+                                    onDeleted: () =>
+                                        setState(() => matching = false),
+                                  ),
+                                TextButton(
+                                  onPressed: _clearAll,
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    minimumSize: const Size(40, 36),
+                                  ),
+                                  child: const Text('Hapus semua'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        SectionHeader(
+                          '${results.length} lowongan',
+                          action: PopupMenuButton<bool>(
+                            tooltip: 'Urutkan lowongan',
+                            initialValue: newest,
+                            onSelected: (value) =>
+                                setState(() => newest = value),
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: true,
+                                child: Text('Terbaru'),
+                              ),
+                              PopupMenuItem(
+                                value: false,
+                                child: Text('Terlama'),
+                              ),
+                            ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    newest ? 'Terbaru' : 'Terlama',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: plum,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  const Icon(
+                                    Icons.south_rounded,
+                                    size: 14,
+                                    color: plum,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (results.isEmpty)
+                          EmptyState(
+                            icon: Icons.search_off_rounded,
+                            title: 'Belum ada lowongan yang cocok',
+                            message: hasActiveFilters
+                                ? 'Coba kata kunci lain atau hapus beberapa filter.'
+                                : 'Belum ada lowongan yang dapat ditampilkan saat ini.',
+                            actionLabel: hasActiveFilters
+                                ? 'Hapus semua filter'
+                                : 'Muat ulang',
+                            onAction: hasActiveFilters
+                                ? _clearAll
+                                : store.refreshJobs,
+                          )
+                        else
+                          for (final job in results)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: JobCard(
+                                job: job,
+                                store: store,
+                                compact: true,
+                              ),
+                            ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (results.isEmpty)
-              EmptyState(
-                icon: Icons.search_off_rounded,
-                title: 'Belum ada lowongan yang cocok',
-                message: hasActiveFilters
-                    ? 'Coba kata kunci lain atau hapus beberapa filter.'
-                    : 'Belum ada lowongan yang dapat ditampilkan saat ini.',
-                actionLabel: hasActiveFilters
-                    ? 'Hapus semua filter'
-                    : 'Muat ulang',
-                onAction: hasActiveFilters ? _clearAll : store.refreshJobs,
-              )
-            else
-              for (final job in results)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: JobCard(job: job, store: store, compact: true),
-                ),
-          ],
-        ),
+          ),
+        ],
       );
     },
   );

@@ -6,6 +6,8 @@ import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
 import 'agenda.dart';
 import 'manual_application.dart';
+import 'offers.dart';
+import 'talent_search.dart';
 
 class ApplicationsTab extends StatefulWidget {
   const ApplicationsTab({
@@ -63,8 +65,9 @@ class ApplicationsTabState extends State<ApplicationsTab> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
+    listenable: Listenable.merge([store, store.features]),
     builder: (context, _) {
+      final pendingInvites = store.features.pendingTalentInviteCount;
       final hasApplications = store.applications.isNotEmpty;
       final matching = _applicationJobs;
       final savedJobs = store.saved.values.toList().reversed.toList();
@@ -107,7 +110,37 @@ class ApplicationsTabState extends State<ApplicationsTab> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              TextButton.icon(
+                key: const ValueKey('open-offers'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => OffersPage(store: store),
+                  ),
+                ),
+                icon: const Icon(Icons.request_quote_outlined, size: 18),
+                label: const Text('Penawaran Kerja'),
+              ),
+              if (pendingInvites > 0)
+                TextButton.icon(
+                  key: const ValueKey('open-invites'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => TalentInvitationsPage(store: store),
+                    ),
+                  ),
+                  icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                  label: Text('Undangan Melamar ($pendingInvites)'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(

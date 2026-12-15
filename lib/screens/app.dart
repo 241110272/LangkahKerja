@@ -8,8 +8,10 @@ import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
 import 'agenda.dart';
 import 'applications_tab.dart';
+import 'career_tab.dart';
 import 'career_guide.dart';
 import 'detail.dart';
+import 'forum.dart';
 import 'lowongan_tab.dart';
 import 'profile_tab.dart';
 
@@ -75,6 +77,11 @@ class _SeekerShellState extends State<SeekerShell> {
         selectedIcon: Icons.assignment_rounded,
       ),
       ShellDestination(
+        label: 'Karier',
+        icon: Icons.explore_outlined,
+        selectedIcon: Icons.explore_rounded,
+      ),
+      ShellDestination(
         label: 'Profil',
         icon: Icons.person_outline_rounded,
         selectedIcon: Icons.person_rounded,
@@ -82,6 +89,16 @@ class _SeekerShellState extends State<SeekerShell> {
     ],
     selectedIndex: tab,
     onSelect: goToTab,
+    actions: [
+      IconButton(
+        tooltip: 'Forum Karier',
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => ForumPage(store: store)),
+        ),
+        icon: const Icon(Icons.forum_outlined),
+      ),
+    ],
     body: IndexedStack(
       index: tab,
       children: [
@@ -101,6 +118,7 @@ class _SeekerShellState extends State<SeekerShell> {
           store: store,
           onBrowseJobs: () => goToTab(1),
         ),
+        CareerTab(store: store),
         ProfileTab(store: store, auth: widget.auth),
       ],
     ),

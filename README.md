@@ -1,6 +1,6 @@
 # LangkahKerja
 
-**Versi 1.2.0** · Flutter · SDG 8 · Benelovent
+**Versi 1.3.0** · Flutter · SDG 8 · Benelovent
 
 LangkahKerja membantu pencari kerja menemukan peluang dan mengelola lamaran, serta membantu perusahaan memasang lowongan dan mencatat pelamar. Antarmuka memakai palet **Pine, Sage & Honey**, font Manrope, dan gaya komponen yang sama untuk kedua peran.
 
@@ -37,6 +37,24 @@ Kata sandi akun disimpan dalam bentuk hash lokal. Tidak ada mode Admin dan tidak
 - Akun demo saling terhubung: Alya Putri (akun Pencari Kerja) sudah melamar lowongan Senior Mobile Engineer (Flutter) milik Ruang Digital, sehingga data Pelamar di akun perusahaan benar-benar berasal dari akun pengguna di database.
 - Ekspor/pulihkan cadangan JSON, ekspor lamaran CSV, pengingat agenda lokal, dan bagikan lowongan.
 
+## Fitur Baru v1.3
+
+Sembilan fitur berikut bekerja lokal untuk akun pada perangkat/database yang sama:
+
+- **Simulasi Wawancara** (tab Karier / detail lamaran): bank cerita STAR, latihan berwaktu dengan penilaian diri, contekan wawancara PDF, dan catatan evaluasi setelah wawancara.
+- **Tes Minat Karier** (tab Karier): 36 pernyataan RIASEC, hasil enam dimensi, rekomendasi lowongan, dan PDF hasil.
+- **Tes Seleksi Kerja** (form lowongan → menu Tes): kuis pilihan ganda otomatis dan tugas studi kasus, dengan tahap lamaran **Tes Seleksi**.
+- **Penawaran Kerja** (detail pelamar / menu Penawaran Kerja di Lamaran): kirim penawaran, terima/tolak, ajukan perubahan, bandingkan penawaran, dan PDF ringkasan.
+- **Penjadwalan Wawancara**: opsi 1–3 slot, konfirmasi atau ajukan ubah jadwal, cek bentrok, masuk Agenda, ekspor .ics, dan pengingat perangkat di Android/iOS.
+- **Pesan Rekrutmen**: utas obrolan per lamaran, template, lampiran CV PDF, status dibaca, dan catatan otomatis untuk peristiwa penting.
+- **Pencarian Kandidat**: kartu kandidat opt-in tanpa data kontak (diatur dari tab Karier pelamar), pencarian kandidat dan undangan melamar dari tab Pelamar perusahaan.
+- **Acara Rekrutmen**: job fair/webinar/open house/walk-in interview, pendaftaran, kuota, waitlist, kode tiket, check-in, dan ekspor CSV peserta (segmen **Lowongan | Acara**).
+- **Forum Karier**: diskusi per kategori, balasan, dukungan, jawaban terbaik, ikuti utas, dan posting anonim. Diakses lewat ikon forum di pojok kanan atas header; pelamar mendapat pemberitahuan sekali saat pertama membuka aplikasi.
+
+Navigasi pelamar: **Beranda · Lowongan · Lamaran · Karier · Profil**. Navigasi perusahaan tetap tiga tab: **Lowongan · Pelamar · Profil**.
+
+Skema database naik ke v6 dengan migrasi otomatis dari v3/v4/v5; backup schema v3 tetap dapat mengimpor schema v2. Panduan pengujian fitur baru ada di [docs/USABILITY_TEST.md](docs/USABILITY_TEST.md).
+
 ## Batas layanan
 
 Melamar tetap dilakukan melalui tautan atau email resmi lowongan. Status lamaran dicatat sendiri oleh pencari kerja; daftar Pelamar perusahaan diisi manual dari lamaran yang masuk. Aplikasi tidak mengirim CV otomatis dan tidak menjamin verifikasi independen atas setiap lowongan.
@@ -56,9 +74,9 @@ Kit usability testing tersedia di [docs/USABILITY_TEST.md](docs/USABILITY_TEST.m
 
 ```text
 lib/models/       Akun, lowongan, status, riwayat, pencarian tersimpan
-lib/services/     Database lokal akun + cache lowongan, auth, API lowongan publik, ekspor, pengingat
-lib/screens/      Auth, ruang kerja Pencari Kerja, ruang kerja Perusahaan, detail, agenda, tools
-lib/widgets/      Tema bersama, shell adaptif, kartu, badge, empty state, job card
+lib/services/     Database lokal akun + cache lowongan, auth, fitur v1.3, PDF, ekspor, pengingat
+lib/screens/      Auth, ruang kerja Pencari Kerja, ruang kerja Perusahaan, detail, agenda, fitur v1.3
+lib/widgets/      Tema bersama, shell adaptif, kartu, badge, empty state, job card, komponen fitur
 lib/theme.dart    Palet Pine, Sage & Honey dan ThemeData
 test/             Pengujian auth, isolasi akun, alur UI, responsif, keamanan, dan data
 docs/             Panduan usability testing

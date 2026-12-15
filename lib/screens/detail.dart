@@ -12,6 +12,11 @@ import '../widgets/job_card.dart';
 import '../widgets/job_insight_card.dart';
 import '../widgets/ui.dart';
 import 'agenda.dart';
+import 'assessments.dart';
+import 'interview_simulation.dart';
+import 'messages.dart';
+import 'offers.dart';
+import 'scheduling.dart';
 
 class JobDetail extends StatefulWidget {
   const JobDetail({
@@ -84,14 +89,7 @@ class _JobDetailState extends State<JobDetail> {
   }
 
   Future<void> _openApplySheet() async {
-    final sent = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _ApplySheet(store: store, job: job),
-    );
-    if (sent == true && mounted) {
-      showSnack(context, 'Lamaran terkirim ke ${job.company}.');
-    }
+    await showApplySheet(context, store, job);
   }
 
   Future<void> _apply() async {
@@ -295,7 +293,7 @@ class _JobDetailState extends State<JobDetail> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
+    listenable: Listenable.merge([store, store.features]),
     builder: (context, _) {
       final saved = store.saved.containsKey(job.id);
       final tracked = store.applications.containsKey(job.id);
@@ -304,6 +302,15 @@ class _JobDetailState extends State<JobDetail> {
       final applicant = store.applicantRecordFor(job.id);
       final inAppApplied = applicant != null;
       final material = MaterialLocalizations.of(context);
+      final seekerId = store.currentUser?.id ?? '';
+      final applicantId =
+          applicant?['id'] as String? ?? 'app-${job.id}-$seekerId';
+      final assessment = store.features.assessmentForJob(job.id);
+      final attempt = assessment == null
+          ? null
+          : store.features.attemptFor(job.id, seekerId);
+      final offers = store.features.offersForApplicant(applicantId);
+      final unread = store.features.unreadMessages(applicantId);
       return Scaffold(
         appBar: AppBar(
           title: Text(
@@ -507,6 +514,89 @@ class _JobDetailState extends State<JobDetail> {
                   ),
                 ),
               ),
+              if (job.applyInApp && assessment != null && tracked) ...[
+                const SizedBox(height: 10),
+                AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.quiz_outlined, color: plum),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Tes Seleksi Kerja',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          StatusBadge(
+                            attempt == null
+                                ? 'Belum dikerjakan'
+                                : attempt['status'] == 'in_progress'
+                                ? 'Sedang dikerjakan'
+                                : attempt['status'] == 'submitted'
+                                ? 'Menunggu penilaian'
+                                : 'Sudah ditinjau',
+                            tone: attempt == null
+                                ? BadgeTone.warning
+                                : attempt['status'] == 'reviewed'
+                                ? BadgeTone.success
+                                : BadgeTone.info,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${assessment['title']} · durasi ${assessment['durationMinutes']} menit',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: muted,
+                          height: 1.5,
+                        ),
+                      ),
+                      if (attempt != null && attempt['score'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Nilai kuis: ${attempt['score']} / 100${attempt['caseScore'] != null ? ' · studi kasus: ${attempt['caseScore']} / 100' : ''}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: plum,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('open-assessment'),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  AssessmentTestPage(store: store, job: job),
+                            ),
+                          ),
+                          icon: const Icon(Icons.assignment_outlined, size: 18),
+                          label: Text(
+                            attempt == null
+                                ? 'Kerjakan tes'
+                                : attempt['status'] == 'in_progress'
+                                ? 'Lanjutkan tes'
+                                : 'Lihat hasil tes',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 22),
               SectionHeader(
                 job.applyInApp ? 'Status lamaran' : 'Catat lamaran',
@@ -585,6 +675,73 @@ class _JobDetailState extends State<JobDetail> {
                   },
                 ),
               if (tracked) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (job.applyInApp && inAppApplied)
+                      OutlinedButton.icon(
+                        key: const ValueKey('detail-chat'),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => RecruitmentChatPage(
+                              store: store,
+                              applicantId: applicantId,
+                              title: job.title,
+                              subtitle: job.company,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          unread > 0
+                              ? 'Pesan Rekrutmen ($unread)'
+                              : 'Pesan Rekrutmen',
+                        ),
+                      ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('detail-interview-sim'),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              InterviewSimulationPage(store: store, job: job),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.record_voice_over_outlined,
+                        size: 18,
+                      ),
+                      label: const Text('Simulasi Wawancara'),
+                    ),
+                    if (offers.isNotEmpty)
+                      OutlinedButton.icon(
+                        key: const ValueKey('detail-offer'),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => OfferDetailPage(
+                              store: store,
+                              offerId: '${offers.first['id']}',
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.request_quote_outlined,
+                          size: 18,
+                        ),
+                        label: Text(
+                          'Penawaran: ${_offerStatusShort('${offers.first['status']}')}',
+                        ),
+                      ),
+                  ],
+                ),
+                SeekerInterviewCard(store: store, job: job),
                 const SizedBox(height: 14),
                 TextField(
                   controller: note,
@@ -802,6 +959,32 @@ class _JobDetailState extends State<JobDetail> {
   );
 }
 
+String _offerStatusShort(String status) => switch (status) {
+  'sent' => 'Perlu jawaban',
+  'countered' => 'Ditinjau',
+  'accepted' => 'Diterima',
+  'declined' => 'Ditolak',
+  'withdrawn' => 'Ditarik',
+  'expired' => 'Kedaluwarsa',
+  _ => status,
+};
+
+Future<bool> showApplySheet(
+  BuildContext context,
+  JobStore store,
+  Job job,
+) async {
+  final sent = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => _ApplySheet(store: store, job: job),
+  );
+  if (sent == true && context.mounted) {
+    showSnack(context, 'Lamaran terkirim ke ${job.company}.');
+  }
+  return sent == true;
+}
+
 class _ApplySheet extends StatefulWidget {
   const _ApplySheet({required this.store, required this.job});
   final JobStore store;
@@ -883,6 +1066,15 @@ class _ApplySheetState extends State<_ApplySheet> {
                 icon: Icons.badge_outlined,
                 text: 'Dikirim sebagai akun LangkahKerja:\n$name · $email',
               ),
+              if (widget.store.features.hasAssessment(widget.job.id)) ...[
+                const SizedBox(height: 10),
+                const InfoNotice(
+                  icon: Icons.quiz_outlined,
+                  tone: BadgeTone.honey,
+                  text:
+                      'Lowongan ini memiliki Tes Seleksi Kerja. Setelah lamaran terkirim, kamu akan diminta mengerjakan tes di aplikasi.',
+                ),
+              ],
               const SizedBox(height: 14),
               TextField(
                 key: const ValueKey('apply-phone'),

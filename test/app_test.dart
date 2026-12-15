@@ -18,8 +18,12 @@ import 'package:langkah_kerja/services/reminders.dart';
 
 Future<({JobStore store, AuthController auth, LocalDatabase db})> _harness({
   bool onboardingSeen = true,
+  bool forumHintSeen = true,
 }) async {
   final prefs = await SharedPreferences.getInstance();
+  if (forumHintSeen) {
+    await prefs.setBool('langkahkerja.forum_hint.v1', true);
+  }
   final db = await LocalDatabase.open(
     prefs,
     persistence: AppPersistence(prefs),
@@ -124,7 +128,13 @@ void main() {
       await _loginDemo(tester, const ValueKey('demo-seeker'));
       expect(find.text('Hai, Alya.'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
-      for (final label in ['Beranda', 'Lowongan', 'Lamaran', 'Profil']) {
+      for (final label in [
+        'Beranda',
+        'Lowongan',
+        'Lamaran',
+        'Karier',
+        'Profil',
+      ]) {
         expect(
           find.descendant(
             of: find.byType(NavigationBar),
@@ -568,7 +578,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('demo-seeker')));
     await _loginDemo(tester, const ValueKey('demo-seeker'));
     expect(tester.takeException(), isNull, reason: 'Beranda');
-    for (final label in ['Lowongan', 'Lamaran', 'Profil']) {
+    for (final label in ['Lowongan', 'Lamaran', 'Karier', 'Profil']) {
       await _tapNav(tester, label);
       expect(tester.takeException(), isNull, reason: label);
     }

@@ -8,6 +8,7 @@ import 'screens/app.dart';
 import 'screens/auth.dart';
 import 'screens/detail.dart';
 import 'screens/employer.dart';
+import 'screens/forum.dart';
 import 'screens/onboarding.dart';
 import 'services/auth.dart';
 import 'services/job_store.dart';
@@ -114,6 +115,8 @@ class AppRoot extends StatefulWidget {
 }
 
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
+  static const _forumHintKey = 'langkahkerja.forum_hint.v1';
+
   String? _activeUserId;
   bool _openingReminder = false;
   late bool _onboardingSeen;
@@ -147,11 +150,104 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           Navigator.of(context).popUntil((route) => route.isFirst);
+          _maybeShowForumHint();
         }
       });
     }
     if (user == null) return;
-    ReminderService.instance.reconcile(store.followUps).catchError((_) {});
+    ReminderService.instance.reconcile(_reminderTargets()).catchError((_) {});
+  }
+
+  Future<void> _maybeShowForumHint() async {
+    if (!mounted || auth.user?.role != UserRole.seeker) return;
+    if (store.prefs.getBool(_forumHintKey) == true) return;
+    store.prefs.setBool(_forumHintKey, true);
+    final navigator = Navigator.of(context);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('forum-hint-dialog'),
+        title: const Row(
+          children: [
+            Icon(Icons.forum_outlined, color: plum),
+            SizedBox(width: 10),
+            Expanded(child: Text('Forum Karier ada di pojok kanan atas')),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Ketuk ikon forum di header untuk bertanya, berbagi pengalaman, dan membaca diskusi bersama pelamar maupun perusahaan.',
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: lavender,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    'Ikon forum',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: plum,
+                    ),
+                  ),
+                  SizedBox(width: 6),
+                  Icon(Icons.north_east_rounded, size: 20, color: plum),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Mengerti'),
+          ),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.pop(ctx);
+              navigator.push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ForumPage(store: store),
+                ),
+              );
+            },
+            icon: const Icon(Icons.forum_outlined, size: 18),
+            label: const Text('Buka Forum'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Map<String, DateTime> _reminderTargets() {
+    final targets = <String, DateTime>{...store.followUps};
+    final user = auth.user;
+    if (user == null || user.role != UserRole.seeker) return targets;
+    for (final invite in store.features.interviews) {
+      if (invite['status'] != 'confirmed' || invite['seekerId'] != user.id) {
+        continue;
+      }
+      final start = DateTime.tryParse(
+        '${invite['chosenStart'] ?? ''}',
+      )?.toLocal();
+      if (start != null) {
+        targets['interview-${invite['id']}'] = start.subtract(
+          const Duration(hours: 1),
+        );
+      }
+    }
+    return targets;
   }
 
   void _openPendingReminder() {
@@ -166,6 +262,38 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       final target = ReminderService.instance.pendingOpen.value;
       ReminderService.instance.pendingOpen.value = null;
       if (target == null) return;
+      if (target.jobId.startsWith('interview-')) {
+        final invite = store.features.interviews
+            .where((item) => 'interview-${item['id']}' == target.jobId)
+            .firstOrNull;
+        final start = invite == null
+            ? null
+            : DateTime.tryParse('${invite['chosenStart'] ?? ''}')?.toLocal();
+        final expected = start?.subtract(const Duration(hours: 1));
+        if (invite == null ||
+            invite['status'] != 'confirmed' ||
+            expected == null ||
+            expected.millisecondsSinceEpoch != target.atMilliseconds) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Jadwal wawancara ini sudah diubah atau dibatalkan.',
+              ),
+            ),
+          );
+          return;
+        }
+        final job =
+            store.applicationJobs['${invite['jobId']}'] ??
+            store.jobs.where((item) => item.id == invite['jobId']).firstOrNull;
+        if (job == null) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => JobDetail(job: job, store: store),
+          ),
+        );
+        return;
+      }
       final job = store.applicationJobs[target.jobId];
       if (job == null || !target.matches(store.followUps)) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -189,7 +317,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) return;
     final user = auth.user;
     if (user == null) return;
-    ReminderService.instance.reconcile(store.followUps).catchError((_) {});
+    ReminderService.instance.reconcile(_reminderTargets()).catchError((_) {});
   }
 
   Future<void> _finishOnboarding() async {

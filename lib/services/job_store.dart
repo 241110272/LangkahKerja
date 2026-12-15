@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
 import '../models/job.dart';
 import '../models/user_data.dart';
+import 'feature_store.dart';
 import 'local_database.dart';
 
 /// Observable workspace for the signed-in account.
@@ -14,10 +15,13 @@ import 'local_database.dart';
 /// Seeker collections and employer collections are loaded from [database] per
 /// account. Public employer job posts are merged into the seeker job feed.
 class JobStore extends ChangeNotifier {
-  JobStore(this.prefs, this.database);
+  JobStore(this.prefs, this.database) {
+    features = FeatureStore(this, database);
+  }
 
   final SharedPreferences prefs;
   final LocalDatabase database;
+  late final FeatureStore features;
 
   List<Job> jobs = [];
   final Map<String, Job> saved = {}, applicationJobs = {};
@@ -69,6 +73,17 @@ class JobStore extends ChangeNotifier {
     _clearAccountFields();
     storageError = null;
     if (user != null) _loadAccount(user);
+    _rebuildJobs();
+    features.switchUser(user);
+    notifyListeners();
+  }
+
+  /// Reloads the signed-in account workspace from the local database.
+  void reloadWorkspace() {
+    final user = currentUser;
+    if (user == null) return;
+    _clearAccountFields();
+    _loadAccount(user);
     _rebuildJobs();
     notifyListeners();
   }
@@ -354,6 +369,14 @@ class JobStore extends ChangeNotifier {
     notes.putIfAbsent(job.id, () => '');
     notifyListeners();
     await persist();
+    if (storageError == null && features.hasAssessment(job.id)) {
+      final applicant = applicantRecordFor(job.id);
+      if (applicant != null) {
+        database.updateApplicantStatusById('${applicant['id']}', 'Tes');
+        await database.flush();
+        reloadWorkspace();
+      }
+    }
     return storageError == null;
   }
 
@@ -553,11 +576,12 @@ class JobStore extends ChangeNotifier {
     _clearAccountFields();
     _loadAccount(user);
     _rebuildJobs();
+    features.switchUser(user);
     notifyListeners();
   }
 
   Map<String, dynamic> get userPayload {
-    final base = <String, dynamic>{'app': 'LangkahKerja', 'schema': 2};
+    final base = <String, dynamic>{'app': 'LangkahKerja', 'schema': 3};
     if (currentUser?.role == UserRole.employer) {
       return {
         ...base,
@@ -602,6 +626,7 @@ class JobStore extends ChangeNotifier {
 
   String exportBackup() => const JsonEncoder.withIndent('  ').convert({
     ...userPayload,
+    'features': features.exportSnapshot(),
     'exportedAt': DateTime.now().toUtc().toIso8601String(),
   });
 
@@ -612,7 +637,7 @@ class JobStore extends ChangeNotifier {
     final decoded = jsonDecode(raw);
     if (decoded is! Map<String, dynamic> ||
         decoded['app'] != 'LangkahKerja' ||
-        decoded['schema'] != 2) {
+        (decoded['schema'] != 2 && decoded['schema'] != 3)) {
       throw const FormatException(
         'Berkas bukan cadangan LangkahKerja yang didukung.',
       );
@@ -629,6 +654,9 @@ class JobStore extends ChangeNotifier {
     }
     notifyListeners();
     await persist();
+    if (decoded['features'] is Map) {
+      await features.importSnapshot(decoded['features']);
+    }
   }
 
   void _applySeekerBackup(Map<String, dynamic> data) {

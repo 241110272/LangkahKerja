@@ -250,7 +250,11 @@ class StatusBadge extends StatelessWidget {
     return switch (label) {
       'Diterima' => BadgeTone.success,
       'Ditolak' => BadgeTone.danger,
-      'Wawancara' || 'Interview' || 'Sudah dilamar' => BadgeTone.info,
+      'Wawancara' ||
+      'Interview' ||
+      'Sudah dilamar' ||
+      'Tes' ||
+      'Tes Seleksi' => BadgeTone.info,
       'Ditinjau' || 'Akan dilamar' || 'Contoh' => BadgeTone.warning,
       _ => BadgeTone.neutral,
     };

@@ -1,4 +1,4 @@
-# Usability Testing Kit — LangkahKerja 1.2
+# Usability Testing Kit — LangkahKerja 1.3
 
 ## Tujuan
 
@@ -44,3 +44,28 @@ Catat untuk setiap peserta: waktu penyelesaian, kesalahan, bantuan yang diberika
 - Form lowongan, lamaran manual, pelamar, login, dan registrasi memiliki validasi inline serta status sibuk.
 - Uji widget otomatis mencakup login, registrasi, isolasi akun, alur lowongan/lamaran/pelamar, pengingat, logout, layar 320 px dengan teks 2×, dan navigation rail.
 - Batas: pengujian dengan peserta manusia nyata belum dilakukan; gunakan skenario di atas untuk sesi berikutnya.
+
+## Skenario tambahan v1.3 (fitur baru)
+
+| # | Peran | Tugas | Kriteria berhasil |
+|---|---|---|---|
+| 8 | Pencari Kerja | Buka tab **Karier** → **Simulasi Wawancara**, pilih lowongan, buka Latihan, mulai latihan, jawab satu pertanyaan dan nilai, lalu buat satu cerita STAR dan bagikan contekan PDF. | Timer berjalan dan berhenti saat keluar halaman; cerita STAR tersimpan; PDF terbentuk; tidak ada overflow. |
+| 9 | Pencari Kerja | Buka tab **Karier** → **Tes Minat Karier**, coba kirim sebelum lengkap (lihat pesan), jawab seluruh 36 pernyataan, lalu lihat hasil dan rekomendasi lowongan. | Pesan validasi muncul; hasil enam dimensi dan kode Holland tampil; rekomendasi lowongan dapat dibuka; hasil tersimpan. |
+| 10 | Pencari Kerja | Buka **Lowongan → Acara**, daftar satu acara, salin kode tiket, lalu batalkan pendaftaran. | Status terdaftar/waitlist dan kode tiket tampil; pembatalan meminta konfirmasi; kuota/waitlist berubah benar. |
+| 11 | Perusahaan | Pasang lowongan, buka menu **Tes**, buat satu kuis dan/atau studi kasus, lalu buat acara di **Acara Rekrutmen**. | Validasi field tampil; tes dan acara tersimpan; lowongan/acara muncul di akun pelamar. |
+| 12 | Lintas peran | Pelamar melamar lowongan ber-tes → mengerjakan kuis → perusahaan menilai, mengirim jadwal wawancara dan penawaran kerja → pelamar mengonfirmasi jadwal, mengajukan perubahan penawaran, perusahaan menyetujui, pelamar menerima penawaran → keduanya bertukar pesan. | Status berpindah Ditinjau/Tes → Wawancara → Diterima; jadwal terkonfirmasi muncul di Agenda dan bisa diekspor .ics; negosiasi dan status baca pesan tercatat; PDF ringkasan penawaran terbentuk. |
+| 13 | Perusahaan & Pelamar | Pelamar membuka tab **Karier** → **Kartu Kandidat** untuk mengaktifkan kartu dan mengirim balasan forum lewat ikon forum di pojok kanan atas; perusahaan membuka **Cari Kandidat** di tab Pelamar, mengirim undangan melamar, lalu pelamar menerima undangan dari banner di tab Karier atau tombol di tab Lamaran. | Data kontak pelamar tidak pernah tampil di pencarian; undangan kedua saat masih aktif ditolak; menerima undangan membuka lembar Lamar biasa; posting anonim tidak menampilkan identitas. |
+| 14 | Aksesibilitas v1.3 | Buka halaman Forum, Penawaran Kerja, Acara Rekrutmen, Simulasi Wawancara, Kartu Kandidat, Tes Minat Karier, Form Acara, Pencarian Kandidat, dan Detail Pelamar pada lebar 320 px dengan teks 2×. | Tidak ada teks terpotong atau overflow; tombol utama tetap dapat ditekan; navigasi bawah/rail tetap satu. |
+
+## Pertanyaan tambahan setelah tugas baru (SEQ)
+Tetap gunakan skala 1–7: "Seberapa mudah tugas ini?" Catat khusus apakah pengguna memahami perbedaan **Lowongan** dan **Acara**, serta perbedaan **pesan rekrutmen** dan **catatan pribadi**.
+
+## Kuesioner akhir (SUS)
+Tetap gunakan 10 pernyataan SUS standar setelah seluruh tugas selesai, lalu bandingkan skor dengan sesi v1.2.
+
+## Pemeriksaan heuristik & otomatis v1.3
+- Semua fitur baru memakai `ThemeData` pusat, token warna Pine/Sage/Honey, kartu, chip, dialog konfirmasi, snackbar, dan empty state yang sama.
+- Halaman baru memakai lebar konten maksimum; fitur pelamar dikelompokkan pada tab **Karier** (persiapan, tes minat, kartu kandidat), **Lowongan** (segmen Lowongan | Acara), dan **Lamaran** (penawaran, undangan, pesan); Profil tetap khusus data akun. Forum Karier diakses lewat ikon di pojok kanan atas header yang memiliki tooltip; pelamar melihat dialog pemberitahuan satu kali saat pertama membuka aplikasi (tersimpan di `langkahkerja.forum_hint.v1`).
+- Form baru memvalidasi input inline; aksi destruktif (hapus cerita, tarik undangan, batalkan acara/wawancara, tolak penawaran, hapus utas/balasan) memakai konfirmasi.
+- Uji otomatis baru: `test/features_test.dart` (skor minat, PDF, ICS, alur lintas akun tes → wawancara → pesan → penawaran, pencarian kandidat, acara/waitlist/check-in, forum, backup lintas peran, pembersihan data) dan `test/features_widget_test.dart` (pemberitahuan Forum Karier sekali untuk pelamar, navigasi fitur pelamar, detail pelamar perusahaan, serta 320 px + teks 2× untuk halaman baru).
+- Batas yang tetap berlaku: akun lintas peran bekerja pada perangkat/database lokal yang sama; tidak ada push lintas perangkat, tidak ada moderator forum, dan pengujian dengan peserta manusia nyata masih perlu dilakukan.

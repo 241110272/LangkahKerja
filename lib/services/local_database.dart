@@ -22,7 +22,7 @@ class LocalDatabase {
   Future<void> _writes = Future.value();
 
   static const _sessionKey = 'langkahkerja.session.v1';
-  static const _schema = 5;
+  static const _schema = 6;
   static const _onboardingKey = 'langkahkerja.onboarding.v1';
   static const demoSeekerId = 'demo-seeker';
   static const demoEmployerId = 'demo-employer';
@@ -50,6 +50,8 @@ class LocalDatabase {
     }
     final db = LocalDatabase._(prefs, store, <String, dynamic>{});
     if (parsed != null && parsed['schema'] == _schema) {
+      db._doc.addAll(parsed);
+    } else if (parsed != null && parsed['schema'] == 5) {
       db._doc.addAll(parsed);
     } else if (parsed != null &&
         (parsed['schema'] == 3 || parsed['schema'] == 4)) {
@@ -324,6 +326,7 @@ class LocalDatabase {
         'employerProfiles': <String, dynamic>{},
         'employerJobs': <dynamic>[],
         'applicants': <dynamic>[],
+        'features': <String, dynamic>{},
       });
     _seedDemoAccounts();
   }
@@ -343,6 +346,48 @@ class LocalDatabase {
     for (final key in ['users', 'employerJobs', 'applicants']) {
       if (_doc[key] is! List) _doc[key] = <dynamic>[];
     }
+    if (_doc['features'] is! Map) _doc['features'] = <String, dynamic>{};
+  }
+
+  // ---------------------------------------------------------------------------
+  // Extension data (v1.3 features)
+  // ---------------------------------------------------------------------------
+
+  Map<String, dynamic> readFeatures() {
+    final raw = _doc['features'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return <String, dynamic>{};
+  }
+
+  Future<void> writeFeatures(Map<String, dynamic> data) async {
+    _doc['features'] = data;
+    await flush();
+  }
+
+  /// Updates one applicant status, appends history, and mirrors it to the
+  /// linked seeker application workspace.
+  bool updateApplicantStatusById(String applicantId, String status) {
+    final applicants = (_doc['applicants'] as List)
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    final index = applicants.indexWhere((item) => item['id'] == applicantId);
+    if (index < 0) return false;
+    final history = applicants[index]['statusHistory'] is List
+        ? List<dynamic>.from(applicants[index]['statusHistory'] as List)
+        : <dynamic>[];
+    history.add({
+      'status': status,
+      'at': DateTime.now().toUtc().toIso8601String(),
+    });
+    applicants[index] = {
+      ...applicants[index],
+      'status': status,
+      'statusHistory': history,
+    };
+    _doc['applicants'] = applicants;
+    _syncApplicantsToSeekers(applicants);
+    return true;
   }
 
   List<Map<String, dynamic>> get _users => (_doc['users'] as List)
@@ -729,6 +774,7 @@ class LocalDatabase {
     if (_hash('${record['salt']}', password) != record['hash']) {
       throw const AuthException('Kata sandi salah.');
     }
+    _cleanFeaturesForUser(userId);
     _writeUsers(_users.where((item) => item['id'] != userId).toList());
     for (final key in [
       'seekerProfiles',
@@ -827,9 +873,128 @@ class LocalDatabase {
     await flush();
   }
 
+  void _cleanFeaturesForUser(String userId) {
+    final raw = _doc['features'];
+    if (raw is! Map) return;
+    final data = Map<String, dynamic>.from(raw);
+    final applicants = (_doc['applicants'] as List? ?? const [])
+        .whereType<Map>()
+        .where(
+          (a) => a['employerId'] == userId || a['applicantUserId'] == userId,
+        )
+        .toList();
+    final applicantIds = applicants.map((a) => '${a['id']}').toSet();
+    final removedJobIds = (_doc['employerJobs'] as List? ?? const [])
+        .whereType<Map>()
+        .where((e) => e['employerId'] == userId)
+        .map((e) => '${(e['job'] as Map?)?['slug'] ?? ''}')
+        .toSet();
+    final removedEventIds = ((data['events'] as List?) ?? const [])
+        .whereType<Map>()
+        .where((e) => e['employerId'] == userId)
+        .map((e) => '${e['id']}')
+        .toSet();
+    for (final key in [
+      'stories',
+      'practiceSessions',
+      'debriefs',
+      'interestResults',
+      'followedThreads',
+      'talentCards',
+    ]) {
+      final map = data[key];
+      if (map is Map) {
+        final copy = Map<String, dynamic>.from(map)..remove(userId);
+        data[key] = copy;
+      }
+    }
+    final threads = data['threads'];
+    if (threads is Map) {
+      final copy = Map<String, dynamic>.from(threads);
+      for (final id in applicantIds) {
+        copy.remove(id);
+      }
+      data['threads'] = copy;
+    }
+    final assessments = data['assessments'];
+    if (assessments is Map) {
+      final copy = Map<String, dynamic>.from(assessments)
+        ..removeWhere(
+          (jobId, value) =>
+              removedJobIds.contains(jobId) ||
+              (value is Map && value['employerId'] == userId),
+        );
+      data['assessments'] = copy;
+    }
+    for (final key in [
+      'attempts',
+      'offers',
+      'interviews',
+      'talentInvitations',
+    ]) {
+      final list = data[key];
+      if (list is List) {
+        data[key] = list.where((item) {
+          if (item is! Map) return false;
+          return item['seekerId'] != userId &&
+              item['employerId'] != userId &&
+              !applicantIds.contains('${item['applicantId']}') &&
+              !removedJobIds.contains('${item['jobId']}');
+        }).toList();
+      }
+    }
+    final events = data['events'];
+    if (events is List) {
+      data['events'] = events
+          .whereType<Map>()
+          .where((e) => e['employerId'] != userId)
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    final registrations = data['eventRegistrations'];
+    if (registrations is List) {
+      data['eventRegistrations'] = registrations
+          .whereType<Map>()
+          .where(
+            (r) =>
+                r['seekerId'] != userId &&
+                !removedEventIds.contains('${r['eventId']}'),
+          )
+          .map((r) => Map<String, dynamic>.from(r))
+          .toList();
+    }
+    final removedThreadIds = ((data['forumThreads'] as List?) ?? const [])
+        .whereType<Map>()
+        .where((t) => t['authorId'] == userId)
+        .map((t) => '${t['id']}')
+        .toSet();
+    final forumThreads = data['forumThreads'];
+    if (forumThreads is List) {
+      data['forumThreads'] = forumThreads
+          .whereType<Map>()
+          .where((t) => t['authorId'] != userId)
+          .map((t) => Map<String, dynamic>.from(t))
+          .toList();
+    }
+    final forumReplies = data['forumReplies'];
+    if (forumReplies is List) {
+      data['forumReplies'] = forumReplies
+          .whereType<Map>()
+          .where(
+            (r) =>
+                r['authorId'] != userId &&
+                !removedThreadIds.contains('${r['threadId']}'),
+          )
+          .map((r) => Map<String, dynamic>.from(r))
+          .toList();
+    }
+    _doc['features'] = data;
+  }
+
   Future<void> clearUserData(String userId) async {
     final user = userById(userId);
     if (user == null) return;
+    _cleanFeaturesForUser(userId);
     if (user.role == UserRole.seeker) {
       _setNested('seekerProfiles', userId, <String, dynamic>{
         'name': user.name,
@@ -992,6 +1157,7 @@ class LocalDatabase {
       }
       if (jobRaw == null) continue;
       final status = switch ('${raw['status']}') {
+        'Tes' => 'assessment',
         'Wawancara' => 'interview',
         'Diterima' => 'accepted',
         'Ditolak' => 'rejected',
