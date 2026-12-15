@@ -1,116 +1,198 @@
 import 'package:flutter/material.dart';
-import '../main.dart';
-import '../services/job_store.dart';
 
-const careerChecklist = {
-  'cv': 'Perbarui CV dan periksa kontak',
-  'portfolio': 'Siapkan portofolio atau contoh proyek',
-  'company': 'Pelajari perusahaan dan persyaratannya',
-  'interview': 'Latihan menjawab pertanyaan interview',
-  'documents': 'Periksa dokumen sebelum mengirim',
-  'followup': 'Catat lamaran dan jadwal follow-up',
-};
-const careerArticles = {
-  'CV yang mudah dibaca':
-      'Sesuaikan CV dengan posisi yang dituju. Gunakan struktur yang jelas: ringkasan singkat, pengalaman/proyek, pendidikan, dan keterampilan yang relevan.\n\nCeritakan kontribusimu melalui contoh konkret: tugas yang dikerjakan, peran dalam tim, dan hasil. Mahasiswa dapat menampilkan proyek kuliah, organisasi, atau pekerjaan sukarela.\n\nPeriksa ejaan dan kontak. Hindari memasukkan nomor identitas, informasi rekening, atau data sensitif yang tidak diperlukan pada tahap awal lamaran.',
-  'Portofolio yang bercerita':
-      'Pilih beberapa karya terbaik yang relevan. Untuk setiap karya, jelaskan masalah, proses, peranmu, dan hasilnya.\n\nSertakan tautan yang bisa dibuka tanpa meminta akses. Jika proyek dibuat bersama tim, jelaskan bagian yang kamu kerjakan.\n\nJangan membagikan dokumen internal perusahaan atau data pengguna tanpa izin. Gunakan data contoh saat mendemonstrasikan hasil.',
-  'Persiapan interview':
-      'Baca informasi perusahaan dan posisi sebelum interview. Siapkan cerita tentang pengalaman menggunakan struktur situasi, tugas, tindakan, dan hasil.\n\nLatih perkenalan singkat. Jujurlah mengenai pengalaman yang belum dimiliki dan jelaskan cara kamu belajar.\n\nSiapkan pertanyaan tentang tanggung jawab, tim, proses seleksi, dan ketentuan kerja. Catat jadwal, zona waktu, serta tautan/lokasi interview.',
-  'Membaca lowongan dengan aman':
-      'Periksa identitas perusahaan melalui kanal resmi. Baca lokasi, bentuk kerja, persyaratan, dan tautan lamaran. Posisi remote tetap bisa membatasi negara atau zona waktu.\n\nJangan mengirim OTP, password, PIN, atau detail rekening untuk proses seleksi. Waspadai permintaan transfer uang yang tidak dapat diverifikasi.\n\nJika informasi tidak sesuai, buka lowongan asli untuk memastikan statusnya dan gunakan fitur Laporkan. LangkahKerja tidak menjamin bahwa setiap lowongan telah diverifikasi secara independen.',
+import '../services/job_store.dart';
+import '../theme.dart';
+import '../widgets/ui.dart';
+
+class AutoChecklistItem {
+  const AutoChecklistItem(this.id, this.title, this.description);
+  final String id;
+  final String title;
+  final String description;
+}
+
+const autoChecklist = <AutoChecklistItem>[
+  AutoChecklistItem(
+    'profile_complete',
+    'Lengkapi profil dan kontak',
+    'Nama, nomor telepon, dan alamat sudah terisi di Profil.',
+  ),
+  AutoChecklistItem(
+    'photo_ready',
+    'Tambahkan foto profil 1:1',
+    'Foto profil dipakai otomatis untuk pasfoto 3×4.',
+  ),
+  AutoChecklistItem(
+    'experience_ready',
+    'Tulis pendidikan atau riwayat pekerjaan',
+    'Data ini otomatis masuk ke CV dan surat lamaran.',
+  ),
+  AutoChecklistItem(
+    'job_saved',
+    'Simpan minimal satu lowongan',
+    'Lowongan tersimpan memudahkanmu membuat surat lamaran.',
+  ),
+  AutoChecklistItem(
+    'application_started',
+    'Kirim atau catat satu lamaran',
+    'Lamaran bisa dikirim langsung atau dicatat manual.',
+  ),
+  AutoChecklistItem(
+    'agenda_set',
+    'Atur satu agenda lamaran',
+    'Agenda membantu mengingat tindak lanjut dan wawancara.',
+  ),
+  AutoChecklistItem(
+    'cv_generated',
+    'Buat CV PDF dari profil',
+    'Otomatis tercentang setelah CV berhasil dibuat.',
+  ),
+  AutoChecklistItem(
+    'letter_generated',
+    'Buat surat lamaran PDF',
+    'Otomatis tercentang setelah surat lamaran dibuat.',
+  ),
+];
+
+bool isAutoChecklistDone(JobStore store, String id) => switch (id) {
+  'profile_complete' =>
+    store.name.trim().isNotEmpty &&
+        store.phone.trim().isNotEmpty &&
+        store.address.trim().isNotEmpty,
+  'photo_ready' => store.profilePhoto.trim().isNotEmpty,
+  'experience_ready' =>
+    store.education.trim().isNotEmpty || store.workHistory.isNotEmpty,
+  'job_saved' => store.saved.isNotEmpty,
+  'application_started' => store.applications.isNotEmpty,
+  'agenda_set' => store.followUps.isNotEmpty,
+  'cv_generated' => store.completedChecklist.contains('cv_generated'),
+  'letter_generated' => store.completedChecklist.contains('letter_generated'),
+  _ => false,
 };
 
 class CareerGuide extends StatelessWidget {
   const CareerGuide({super.key, required this.store});
   final JobStore store;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(title: const Text('Bekal karier')),
-      body: ListView(
-        padding: const EdgeInsets.all(22),
-        children: [
-          const Text(
-            'Siap untuk\nlangkah berikutnya.',
-            style: TextStyle(
-              fontSize: 32,
-              height: 1.1,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.5,
+    builder: (context, _) {
+      final done = autoChecklist
+          .where((item) => isAutoChecklistDone(store, item.id))
+          .length;
+      return Scaffold(
+        appBar: AppBar(title: const Text('Progres persiapan')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          children: [
+            const PageTitle(
+              'Progres persiapanmu.',
+              subtitle:
+                  'Semua langkah tercentang otomatis dari aktivitasmu di aplikasi. Tidak perlu mencentang manual.',
             ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            '${store.completedChecklist.intersection(careerChecklist.keys.toSet()).length} dari ${careerChecklist.length} persiapan selesai',
-            style: const TextStyle(color: muted),
-          ),
-          const SizedBox(height: 12),
-          LinearProgressIndicator(
-            value:
-                store.completedChecklist
-                    .intersection(careerChecklist.keys.toSet())
-                    .length /
-                careerChecklist.length,
-            backgroundColor: lavender,
-          ),
-          const SizedBox(height: 16),
-          for (final item in careerChecklist.entries)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: store.completedChecklist.contains(item.key),
-              onChanged: (_) => store.toggleChecklist(item.key),
-              title: Text(item.value, style: const TextStyle(fontSize: 13)),
-            ),
-          const SizedBox(height: 26),
-          const Text(
-            'Materi singkat',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 10),
-          for (final entry in careerArticles.entries)
-            Card(
-              color: Colors.white,
-              child: ListTile(
-                title: Text(
-                  entry.key,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                trailing: const Icon(Icons.arrow_forward, size: 19),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Materi karier')),
-                      body: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              entry.key,
-                              style: const TextStyle(
-                                fontSize: 27,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            SelectableText(
-                              entry.value,
-                              style: const TextStyle(height: 1.9, color: muted),
-                            ),
-                          ],
+            const SizedBox(height: 16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Persiapan kerja',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    ),
+                      StatusBadge(
+                        '$done dari ${autoChecklist.length}',
+                        tone: done == autoChecklist.length
+                            ? BadgeTone.success
+                            : BadgeTone.neutral,
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  LinearProgressIndicator(
+                    value: done / autoChecklist.length,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(8),
+                    backgroundColor: lavender,
+                    color: plum,
+                  ),
+                ],
               ),
             ),
-        ],
+            const SizedBox(height: 14),
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  for (
+                    var index = 0;
+                    index < autoChecklist.length;
+                    index++
+                  ) ...[
+                    if (index > 0) const Divider(indent: 16, endIndent: 16),
+                    _AutoChecklistTile(
+                      item: autoChecklist[index],
+                      done: isAutoChecklistDone(store, autoChecklist[index].id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const InfoNotice(
+              icon: Icons.auto_awesome_outlined,
+              text:
+                  'Centang muncul sendiri saat kamu melengkapi profil, menyimpan lowongan, melamar, mengatur agenda, atau membuat CV dan surat lamaran.',
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _AutoChecklistTile extends StatelessWidget {
+  const _AutoChecklistTile({required this.item, required this.done});
+  final AutoChecklistItem item;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: done ? successSoft : canvas,
+        shape: BoxShape.circle,
+        border: Border.all(color: done ? successSoft : line),
+      ),
+      child: Icon(
+        done ? Icons.check_rounded : Icons.radio_button_unchecked_rounded,
+        size: 19,
+        color: done ? successColor : muted,
       ),
     ),
+    title: Text(
+      item.title,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: done ? ink : muted,
+      ),
+    ),
+    subtitle: Text(
+      item.description,
+      style: const TextStyle(fontSize: 12, height: 1.4),
+    ),
+    trailing: done
+        ? const StatusBadge('Selesai', tone: BadgeTone.success)
+        : null,
   );
 }

@@ -50,7 +50,6 @@ app.*.map.json
 .widget_preview/
 
 # Private configuration, credentials, and local tooling
-config/env.json
 .env
 .env.*
 !.env.example
@@ -59,5 +58,3 @@ config/env.json
 **/key.properties
 .tools/
 node_modules/
-supabase/.temp/
-supabase/.branches/

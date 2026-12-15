@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../main.dart';
+
 import '../services/job_store.dart';
+import '../theme.dart';
 import '../widgets/job_card.dart';
+import '../widgets/ui.dart';
 import 'detail.dart';
 
 String formatDateTime(BuildContext context, DateTime value) {
@@ -13,77 +15,121 @@ String formatDateTime(BuildContext context, DateTime value) {
 class AgendaPage extends StatelessWidget {
   const AgendaPage({super.key, required this.store});
   final JobStore store;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
     builder: (context, _) {
-      final agenda = store.followUps.entries.toList()
-        ..sort((a, b) => a.value.compareTo(b.value));
+      final now = DateTime.now();
+      final upcoming = <MapEntry<String, DateTime>>[];
+      final past = <MapEntry<String, DateTime>>[];
+      for (final entry in store.followUps.entries) {
+        (entry.value.isAfter(now) ? upcoming : past).add(entry);
+      }
+      upcoming.sort((a, b) => a.value.compareTo(b.value));
+      past.sort((a, b) => b.value.compareTo(a.value));
       return Scaffold(
-        appBar: AppBar(title: const Text('Agenda lamaran')),
+        appBar: AppBar(title: const Text('Agenda')),
         body: ListView(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            const Text(
-              'Jangan lewatkan\nlangkah penting.',
-              style: TextStyle(
-                fontSize: 31,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.5,
-              ),
+            const PageTitle(
+              'Agenda lamaran',
+              subtitle:
+                  'Pengingat tindak lanjut dan wawancara yang kamu catat.',
             ),
-            const SizedBox(height: 20),
-            if (agenda.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 36),
-                child: Text(
-                  'Belum ada agenda. Buka detail lowongan yang sudah kamu catat, lalu atur follow-up atau interview.',
-                  style: TextStyle(color: muted, height: 1.8),
-                ),
+            const SizedBox(height: 16),
+            if (upcoming.isEmpty && past.isEmpty)
+              const EmptyState(
+                icon: Icons.event_available_outlined,
+                title: 'Belum ada agenda',
+                message:
+                    'Buka detail lowongan yang sudah dicatat, lalu pilih Atur agenda untuk menambah tanggal penting.',
               ),
-            for (final entry in agenda)
-              if (store.applicationJobs[entry.key] case final job?)
-                Card(
-                  color: Colors.white,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16),
-                    leading: CompanyMark(job.company, size: 44),
-                    title: Text(
-                      job.title,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        '${formatDateTime(context, entry.value)}${entry.value.isBefore(DateTime.now()) ? '\nSudah lewat — perbarui jika diperlukan.' : ''}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: entry.value.isBefore(DateTime.now())
-                              ? const Color(0xFF9E3F46)
-                              : muted,
-                        ),
-                      ),
-                    ),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => JobDetail(job: job, store: store),
-                      ),
-                    ),
-                  ),
-                ),
-            const SizedBox(height: 18),
-            const Text(
-              'Agenda tersinkron sebagai tanggal dan waktu. Izin serta jadwal notifikasi perlu diaktifkan pada tiap perangkat. Pengiriman dapat tertunda oleh sistem operasi.',
-              style: TextStyle(fontSize: 11, color: muted, height: 1.7),
-            ),
+            if (upcoming.isNotEmpty) ...[
+              SectionHeader('Akan datang (${upcoming.length})'),
+              const SizedBox(height: 8),
+              for (final entry in upcoming)
+                _AgendaTile(entry: entry, store: store),
+            ],
+            if (past.isNotEmpty) ...[
+              if (upcoming.isNotEmpty) const SizedBox(height: 18),
+              SectionHeader('Sudah lewat (${past.length})'),
+              const SizedBox(height: 8),
+              for (final entry in past) _AgendaTile(entry: entry, store: store),
+            ],
+            if (upcoming.isNotEmpty || past.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              const Text(
+                'Pengingat notifikasi diatur per perangkat dan dapat tertunda oleh pengaturan baterai atau sistem.',
+                style: TextStyle(fontSize: 11, color: muted, height: 1.5),
+              ),
+            ],
           ],
         ),
       );
     },
   );
+}
+
+class _AgendaTile extends StatelessWidget {
+  const _AgendaTile({required this.entry, required this.store});
+  final MapEntry<String, DateTime> entry;
+  final JobStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final job = store.applicationJobs[entry.key];
+    if (job == null) return const SizedBox.shrink();
+    final overdue = !entry.value.isAfter(DateTime.now());
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.all(14),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => JobDetail(job: job, store: store),
+          ),
+        ),
+        child: Row(
+          children: [
+            CompanyMark(job.company, size: 42),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    job.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    formatDateTime(context, entry.value),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: overdue ? dangerColor : muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (overdue)
+                    const Text(
+                      'Sudah lewat — perbarui bila perlu.',
+                      style: TextStyle(fontSize: 11, color: dangerColor),
+                    ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: muted),
+          ],
+        ),
+      ),
+    );
+  }
 }

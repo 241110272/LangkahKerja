@@ -1,242 +1,390 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:langkah_kerja/models/account.dart';
 import 'package:langkah_kerja/models/job.dart';
-import 'package:langkah_kerja/services/job_store.dart';
-import 'package:langkah_kerja/services/job_api.dart';
 import 'package:langkah_kerja/models/user_data.dart';
+import 'package:langkah_kerja/services/auth.dart';
+import 'package:langkah_kerja/services/job_store.dart';
+import 'package:langkah_kerja/services/local_database.dart';
+import 'package:langkah_kerja/services/pdf_documents.dart';
+import 'package:langkah_kerja/services/persistence.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  test(
-    'favorit, status, catatan, dan preferensi bertahan setelah dimuat ulang',
-    () async {
-      final prefs = await SharedPreferences.getInstance();
-      final store = JobStore(prefs)..restore();
-      await store.toggleSave(demoJobs.first);
-      await store.track(
-        demoJobs.first,
-        ApplicationStatus.interview,
-        note: 'Jumat 10.00',
-      );
-      await store.preferences('Sastra', 'Design, Figma', 'Jakarta');
-      final restored = JobStore(prefs)..restore();
-      expect(restored.saved[demoJobs.first.id]?.title, demoJobs.first.title);
-      expect(
-        restored.applications[demoJobs.first.id],
-        ApplicationStatus.interview,
-      );
-      expect(restored.notes[demoJobs.first.id], 'Jumat 10.00');
-      expect(restored.skills, 'Design, Figma');
-      await restored.toggleSave(demoJobs.first);
-      expect(restored.saved, isEmpty);
-      expect(restored.applicationJobs, contains(demoJobs.first.id));
-      await restored.untrack(demoJobs.first.id);
-      expect(restored.saved, isEmpty);
-    },
-  );
-  test('pencarian menggabungkan query, remote, dan preferensi', () async {
-    final store = JobStore(await SharedPreferences.getInstance())..useDemo();
-    expect(store.search('flutter').single.id, 'demo-flutter');
-    expect(store.search('', remote: true).length, 2);
-    await store.preferences('', 'Figma, SQL', 'Jakarta');
-    expect(store.search('', matching: true).single.id, 'demo-design');
-    expect(store.search('flutter', remote: true), isEmpty);
-  });
-  test(
-    'batas karakter Unicode sesuai input dan tetap dapat dipulihkan',
-    () async {
-      String repeat(int count) => List.filled(count, '👨‍👩‍👧‍👦').join();
-      final prefs = await SharedPreferences.getInstance();
-      final store = JobStore(prefs);
-      final job = Job(
-        id: 'manual-unicode',
-        title: repeat(200),
-        company: repeat(200),
-        location: 'Medan',
-        description: '',
-        url: '',
-        source: 'Catatan pribadi',
-      );
-      await store.preferences(repeat(80), repeat(500), repeat(150));
-      await store.track(job, ApplicationStatus.applied, note: repeat(10000));
-      await store.rememberSearch(repeat(250));
-      await store.saveSearch(SavedSearch(name: repeat(60), query: repeat(250)));
-      final restored = JobStore(prefs)..restore();
-      expect(restored.storageError, isNull);
-      expect(restored.name, store.name);
-      expect(restored.notes[job.id], repeat(10000));
-      expect(restored.applicationJobs[job.id]?.title, job.title);
-      final imported = JobStore(prefs);
-      await imported.importBackup(restored.exportBackup());
-      expect(imported.skills, store.skills);
-      expect(imported.savedSearches.single.query, repeat(250));
-    },
-  );
-  test(
-    'pencarian terlalu panjang tidak merusak data yang dapat dipulihkan',
-    () async {
-      final prefs = await SharedPreferences.getInstance();
-      final store = JobStore(prefs);
-      await store.track(
-        demoJobs.first,
-        ApplicationStatus.applied,
-        note: 'Tetap tersimpan',
-      );
-      final longQuery = List.filled(251, 'x').join();
-      await store.rememberSearch(longQuery);
-      await expectLater(
-        store.saveSearch(SavedSearch(name: 'Uji', query: longQuery)),
-        throwsFormatException,
-      );
-      final restored = JobStore(prefs)..restore();
-      expect(restored.storageError, isNull);
-      expect(restored.notes[demoJobs.first.id], 'Tetap tersimpan');
-      expect(restored.recentSearches, isEmpty);
-      expect(restored.savedSearches, isEmpty);
-    },
-  );
-  test('status dan catatan yang rusak ditangani tanpa crash', () async {
-    SharedPreferences.setMockInitialValues({'langkahkerja.v1': '{broken'});
-    final store = JobStore(await SharedPreferences.getInstance())..restore();
-    expect(store.storageError, isNotNull);
-    expect(store.saved, isEmpty);
-  });
-  test(
-    'riwayat hanya bertambah saat status berubah dan agenda ikut cadangan',
-    () async {
-      final store = JobStore(await SharedPreferences.getInstance());
-      await store.track(demoJobs.first, ApplicationStatus.applied);
-      await store.track(
-        demoJobs.first,
-        ApplicationStatus.applied,
-        note: 'Catatan baru',
-      );
-      await store.track(demoJobs.first, ApplicationStatus.interview);
-      await store.setFollowUp(demoJobs.first.id, DateTime(2027, 1, 1, 9));
-      await store.saveSearch(
-        const SavedSearch(
-          name: 'Design Jakarta',
-          query: 'design',
-          location: 'Jakarta',
-          remote: true,
-        ),
-      );
-      final restored = JobStore(await SharedPreferences.getInstance());
-      await restored.importBackup(store.exportBackup());
-      expect(restored.timeline[demoJobs.first.id]?.length, 2);
-      expect(restored.followUps[demoJobs.first.id], DateTime(2027, 1, 1, 9));
-      expect(restored.savedSearches.single.remote, isTrue);
-      expect(restored.ownerId, isNull);
-      expect(restored.notes[demoJobs.first.id], 'Catatan baru');
-    },
-  );
-  test('cadangan rusak ditolak secara atomik', () async {
-    final store = JobStore(await SharedPreferences.getInstance());
-    await store.toggleSave(demoJobs.first);
-    final before = store.exportBackup();
-    await expectLater(
-      store.importBackup(
-        '{"app":"LangkahKerja","schema":2,"saved":[{"slug":"bad"}]}',
-      ),
-      throwsFormatException,
-    );
-    expect(store.saved.keys, [demoJobs.first.id]);
-    expect(
-      store.exportBackup().split('exportedAt').first,
-      before.split('exportedAt').first,
-    );
-  });
-  test(
-    'cache berhasil dimuat saat jaringan putus dan pagination deduplikasi',
-    () async {
-      final prefs = await SharedPreferences.getInstance();
-      final api = FakeApi();
-      final store = JobStore(prefs, api: api);
-      await store.load();
-      await store.load(more: true);
-      expect(store.jobs.length, 2);
-      final restored = JobStore(prefs, api: api)..restore();
-      expect(restored.jobs.length, 2);
-      api.offline = true;
-      await restored.load();
-      expect(restored.jobs.length, 2);
-      expect(restored.error, contains('Data terakhir'));
-    },
-  );
-  test('hapus data menghapus cadangan internal dan metadata pemilik', () async {
+
+  Future<(SharedPreferences, LocalDatabase, JobStore, AuthController)>
+  open() async {
     final prefs = await SharedPreferences.getInstance();
-    final store = JobStore(prefs);
-    await store.track(
-      demoJobs.first,
-      ApplicationStatus.interview,
-      note: 'Rahasia',
+    final db = await LocalDatabase.open(
+      prefs,
+      persistence: AppPersistence(prefs),
     );
-    store.ownerId = 'owner';
-    await store.clearPersonal();
-    final restored = JobStore(prefs)..restore();
-    expect(restored.applicationJobs, isEmpty);
-    expect(restored.ownerId, isNull);
-    expect(prefs.getString('langkahkerja.v1'), isNull);
-    expect(store.exportBackup(), isNot(contains('Rahasia')));
+    final store = JobStore(prefs, db);
+    final auth = AuthController(db, store);
+    return (prefs, db, store, auth);
+  }
+
+  test('registrasi, login, hash kata sandi, dan email unik', () async {
+    final (prefs, db, _, auth) = await open();
+    expect(db.users.length, 2);
+    await auth.signIn(
+      LocalDatabase.demoSeekerEmail,
+      LocalDatabase.demoPassword,
+    );
+    expect(auth.user?.role, UserRole.seeker);
+    await auth.signOut();
+    await expectLater(
+      auth.signIn(LocalDatabase.demoSeekerEmail, 'salah'),
+      throwsA(isA<AuthException>()),
+    );
+    await auth.register(
+      name: 'Nadia Putri',
+      email: 'Nadia@Example.com',
+      password: 'rahasia123',
+      role: UserRole.seeker,
+    );
+    expect(auth.user?.email, 'nadia@example.com');
+    final persisted = prefs.getString(AppPersistence.stateKey) ?? '';
+    expect(persisted, isNot(contains('rahasia123')));
+    expect(persisted, contains('"hash"'));
+    await auth.signOut();
+    await expectLater(
+      auth.register(
+        name: 'Duplikat',
+        email: 'nadia@example.com',
+        password: 'rahasia123',
+        role: UserRole.employer,
+      ),
+      throwsA(isA<AuthException>()),
+    );
   });
+
   test(
-    'employer dapat pasang lowongan, kelola pelamar, dan memulihkan data',
+    'perusahaan demo punya 10 lowongan dan pelamar nyata Alya Putri',
     () async {
-      final prefs = await SharedPreferences.getInstance();
-      final store = JobStore(prefs);
+      final (_, db, store, auth) = await open();
+      await auth.signIn(
+        LocalDatabase.demoEmployerEmail,
+        LocalDatabase.demoPassword,
+      );
+      expect(store.employerJobs.length, 10);
+      expect(store.employerJobs.values.every((job) => job.applyInApp), isTrue);
+      expect(
+        store.employerJobs.values.every(
+          (job) => job.company == 'Ruang Digital',
+        ),
+        isTrue,
+      );
+      expect(store.employerApplicants.length, 1);
+      expect(store.employerApplicants.single['candidateName'], 'Alya Putri');
+      expect(
+        db
+            .userById(
+              store.employerApplicants.single['applicantUserId'] as String,
+            )
+            ?.email,
+        LocalDatabase.demoSeekerEmail,
+      );
+      expect(store.jobs.length, 10);
+
+      await auth.signOut();
+      await auth.signIn(
+        LocalDatabase.demoSeekerEmail,
+        LocalDatabase.demoPassword,
+      );
+      expect(
+        store.applications['sample-employer-mobile'],
+        ApplicationStatus.interview,
+      );
+      expect(
+        store.applicantRecordFor('sample-employer-mobile')?['status'],
+        'Wawancara',
+      );
+    },
+  );
+
+  test(
+    'data tiap akun terpisah dan lowongan perusahaan tampil ke pencari kerja',
+    () async {
+      final (_, _, store, auth) = await open();
+      await auth.signIn(
+        LocalDatabase.demoSeekerEmail,
+        LocalDatabase.demoPassword,
+      );
+      await store.toggleSave(store.jobs.first);
+      await store.saveProfile(
+        newName: 'Alya',
+        newPhone: '0812',
+        newAddress: 'Jakarta',
+        newSkills: 'Figma',
+        newLocation: 'Bandung',
+        newSummary: 'Ringkasan',
+        newEducation: 'S1',
+        newWorkHistory: [
+          {
+            'role': 'Developer',
+            'company': 'Studio',
+            'period': '2022',
+            'description': 'Kerja',
+          },
+        ],
+      );
+      final savedId = store.jobs.first.id;
+      await auth.signOut();
+      await auth.register(
+        name: 'Pencari Baru',
+        email: 'baru@example.com',
+        password: 'password123',
+        role: UserRole.seeker,
+      );
+      expect(store.saved, isEmpty);
+      expect(store.workHistory, isEmpty);
+      await auth.signOut();
+
+      await auth.signIn(
+        LocalDatabase.demoEmployerEmail,
+        LocalDatabase.demoPassword,
+      );
       const employerJob = Job(
         id: 'emp-flutter-lead',
         title: 'Lead Flutter Developer',
-        company: 'Nusantara Digital Inc',
-        location: 'Bandung (Remote)',
+        company: 'Nusantara Digital',
+        location: 'Bandung',
         remote: true,
         description: 'Membangun aplikasi mobile',
         url: 'https://nusantara.id/career',
         salary: 'Rp 18.000.000',
       );
       await store.postEmployerJob(employerJob);
-      await store.addEmployerApplicant({
-        'id': 'cand-101',
-        'jobId': employerJob.id,
-        'jobTitle': employerJob.title,
-        'candidateName': 'Ahmad Fauzi',
-        'status': 'Ditinjau',
-      });
-      await store.saveCompanyProfile({
-        'name': 'Nusantara Digital Inc',
-        'industry': 'Software House',
-      });
-      expect(store.employerJobs.length, 1);
-      expect(store.jobs.first.id, employerJob.id);
-      expect(store.employerApplicants.length, 1);
+      expect(store.employerJobs.length, 11);
+      await auth.signOut();
 
-      final restored = JobStore(prefs)..restore();
-      expect(restored.employerJobs.containsKey(employerJob.id), isTrue);
-      expect(
-        restored.employerJobs[employerJob.id]?.title,
-        'Lead Flutter Developer',
+      await auth.signIn(
+        LocalDatabase.demoSeekerEmail,
+        LocalDatabase.demoPassword,
       );
-      expect(restored.employerApplicants.first['candidateName'], 'Ahmad Fauzi');
-      expect(restored.companyProfile['name'], 'Nusantara Digital Inc');
-
-      await restored.updateApplicantStatus('cand-101', 'Wawancara');
-      expect(restored.employerApplicants.first['status'], 'Wawancara');
-
-      await restored.deleteEmployerJob(employerJob.id);
-      expect(restored.employerJobs, isEmpty);
-      expect(restored.jobs.any((j) => j.id == employerJob.id), isFalse);
+      expect(store.saved[savedId], isNotNull);
+      expect(store.workHistory.single['role'], 'Developer');
+      expect(store.jobs.any((job) => job.id == employerJob.id), isTrue);
     },
   );
-}
 
-class FakeApi implements JobApi {
-  bool offline = false;
-  @override
-  Future<JobPage> fetch(int page) async {
-    if (offline) throw Exception('Offline');
-    return JobPage(
-      page == 1 ? [demoJobs.first] : [demoJobs.first, demoJobs[1]],
-      page == 1,
+  test('alur lamaran nyata dan sinkronisasi status ke pelamar', () async {
+    final (_, db, store, auth) = await open();
+    await auth.register(
+      name: 'PT Uji Karya',
+      email: 'hr@ujikarya.id',
+      password: 'password123',
+      role: UserRole.employer,
     );
-  }
+    const job = Job(
+      id: 'job-in-app-test',
+      title: 'Product Designer',
+      company: 'PT Uji Karya',
+      location: 'Jakarta',
+      description: 'Mendesain produk digital.',
+      url: '',
+      applyInApp: true,
+      source: 'Perusahaan di LangkahKerja',
+    );
+    await store.postEmployerJob(job);
+    await auth.signOut();
+
+    await auth.register(
+      name: 'Budi Pelamar',
+      email: 'budi@example.com',
+      password: 'password123',
+      role: UserRole.seeker,
+    );
+    expect(
+      await store.applyToEmployerJob(
+        job,
+        phone: '08123456789',
+        message: 'Halo',
+      ),
+      isTrue,
+    );
+    expect(store.applications[job.id], ApplicationStatus.applied);
+    expect(store.applicantRecordFor(job.id)?['candidateName'], 'Budi Pelamar');
+    expect(
+      db.applicantForJob(job.id, auth.user!.id)?['candidatePhone'],
+      '08123456789',
+    );
+    await auth.signOut();
+
+    await auth.signIn('hr@ujikarya.id', 'password123');
+    final applicant = store.employerApplicants.firstWhere(
+      (item) => item['jobId'] == job.id,
+    );
+    expect(applicant['candidateEmail'], 'budi@example.com');
+    expect(applicant['applicantUserId'], isNotNull);
+    await store.updateApplicantStatus(applicant['id'] as String, 'Wawancara');
+    await auth.signOut();
+
+    await auth.signIn('budi@example.com', 'password123');
+    expect(store.applications[job.id], ApplicationStatus.interview);
+    expect(store.timeline[job.id]?.first.status, ApplicationStatus.interview);
+  });
+
+  test('pencarian dan preferensi bekerja pada lowongan lokal', () async {
+    final (_, _, store, auth) = await open();
+    await auth.signIn(
+      LocalDatabase.demoSeekerEmail,
+      LocalDatabase.demoPassword,
+    );
+    expect(
+      store.search('flutter').map((job) => job.id),
+      contains('sample-employer-mobile'),
+    );
+    expect(store.search('', remote: true).length, 3);
+    await store.saveProfile(
+      newName: 'Alya',
+      newPhone: '',
+      newAddress: '',
+      newSkills: 'Figma',
+      newLocation: 'Bandung',
+      newSummary: '',
+      newEducation: '',
+      newWorkHistory: const [],
+    );
+    expect(store.search('', matching: true).single.id, 'ruangdigital-designer');
+    expect(store.search('flutter', remote: true), isEmpty);
+  });
+
+  test(
+    'profil, riwayat pekerjaan, foto, dan cadangan dapat dipulihkan',
+    () async {
+      final (prefs, _, store, auth) = await open();
+      await auth.signIn(
+        LocalDatabase.demoSeekerEmail,
+        LocalDatabase.demoPassword,
+      );
+      await store.saveProfile(
+        newName: 'Alya Putri',
+        newPhone: '0812999',
+        newAddress: 'Bandung',
+        newSkills: 'Flutter, Figma',
+        newLocation: 'Bandung',
+        newSummary: 'Ringkasan profil',
+        newEducation: 'S1 Informatika',
+        newWorkHistory: [
+          {
+            'role': 'Mobile Developer',
+            'company': 'Studio',
+            'period': '2022–2024',
+            'description': 'Flutter',
+          },
+        ],
+      );
+      await store.saveProfilePhoto('ZmFrZQ==');
+      await store.saveSearch(
+        const SavedSearch(name: 'Bandung', query: 'flutter'),
+      );
+      final backup = store.exportBackup();
+      expect(backup, contains('Mobile Developer'));
+
+      final db2 = await LocalDatabase.open(
+        prefs,
+        persistence: AppPersistence(prefs),
+      );
+      final restored = JobStore(prefs, db2);
+      final auth2 = AuthController(db2, restored);
+      await auth2.signIn(
+        LocalDatabase.demoSeekerEmail,
+        LocalDatabase.demoPassword,
+      );
+      expect(restored.phone, '0812999');
+      expect(restored.workHistory.single['role'], 'Mobile Developer');
+      expect(restored.profilePhoto, 'ZmFrZQ==');
+      expect(restored.savedSearches.single.name, 'Bandung');
+
+      final db3 = await LocalDatabase.open(
+        prefs,
+        persistence: AppPersistence(prefs),
+      );
+      final imported = JobStore(prefs, db3);
+      final auth3 = AuthController(db3, imported);
+      await auth3.signIn('pelamar@langkahkerja.id', 'demo1234');
+      await imported.saveProfile(
+        newName: 'Sementara',
+        newPhone: '',
+        newAddress: '',
+        newSkills: '',
+        newLocation: '',
+        newSummary: '',
+        newEducation: '',
+        newWorkHistory: const [],
+      );
+      await imported.importBackup(backup);
+      expect(imported.name, 'Alya Putri');
+      expect(imported.workHistory.single['role'], 'Mobile Developer');
+    },
+  );
+
+  test(
+    'cadangan rusak ditolak dan pencarian terlalu panjang ditolak',
+    () async {
+      final (_, _, store, auth) = await open();
+      await auth.signIn(
+        LocalDatabase.demoSeekerEmail,
+        LocalDatabase.demoPassword,
+      );
+      final before = store.exportBackup();
+      await expectLater(
+        store.importBackup(
+          '{"app":"LangkahKerja","schema":2,"saved":[{"slug":"bad"}]}',
+        ),
+        throwsFormatException,
+      );
+      expect(
+        store.exportBackup().split('exportedAt').first,
+        before.split('exportedAt').first,
+      );
+      await expectLater(
+        store.saveSearch(
+          SavedSearch(name: 'Uji', query: List.filled(251, 'x').join()),
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('hapus data akun mengosongkan data tanpa menghapus akun', () async {
+    final (_, _, store, auth) = await open();
+    await auth.signIn(
+      LocalDatabase.demoSeekerEmail,
+      LocalDatabase.demoPassword,
+    );
+    await store.track(
+      store.jobs.first,
+      ApplicationStatus.interview,
+      note: 'Rahasia',
+    );
+    await store.clearPersonal();
+    expect(store.applicationJobs, isEmpty);
+    expect(store.exportBackup(), isNot(contains('Rahasia')));
+    expect(auth.user, isNotNull);
+    await auth.signOut();
+    await auth.signIn(
+      LocalDatabase.demoSeekerEmail,
+      LocalDatabase.demoPassword,
+    );
+    expect(store.applications, isEmpty);
+  });
+
+  test('CV dan surat lamaran otomatis menghasilkan PDF', () async {
+    final (_, _, store, auth) = await open();
+    await auth.signIn(
+      LocalDatabase.demoSeekerEmail,
+      LocalDatabase.demoPassword,
+    );
+    final cv = await buildCvPdf(store);
+    expect(String.fromCharCodes(cv.take(5)), '%PDF-');
+    final job = store.jobs.firstWhere(
+      (item) => item.id == 'ruangdigital-designer',
+    );
+    final letter = await buildCoverLetterPdf(store, job);
+    expect(String.fromCharCodes(letter.take(5)), '%PDF-');
+    expect(letter.length, greaterThan(1000));
+  });
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'job_store.dart';
@@ -50,6 +51,24 @@ Future<void> shareDocument(
       files: [
         XFile.fromData(utf8.encode(content), mimeType: mimeType, name: name),
       ],
+      fileNameOverrides: [name],
+      sharePositionOrigin: box == null
+          ? null
+          : box.localToGlobal(Offset.zero) & box.size,
+    ),
+  );
+}
+
+Future<void> sharePdfDocument(
+  BuildContext context,
+  Uint8List bytes,
+  String name,
+) async {
+  final box = context.findRenderObject() as RenderBox?;
+  await SharePlus.instance.share(
+    ShareParams(
+      title: name,
+      files: [XFile.fromData(bytes, mimeType: 'application/pdf', name: name)],
       fileNameOverrides: [name],
       sharePositionOrigin: box == null
           ? null

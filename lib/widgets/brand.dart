@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../main.dart';
+import '../theme.dart';
 
 class Brand extends StatelessWidget {
   const Brand({super.key});

@@ -1,224 +1,241 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import '../main.dart';
-import '../services/cloud.dart';
+
+import '../models/account.dart';
 import '../services/exports.dart';
 import '../services/job_store.dart';
 import '../services/reminders.dart';
-import 'privacy.dart';
+import '../theme.dart';
+import '../widgets/ui.dart';
 
 class DataPrivacyPage extends StatefulWidget {
-  const DataPrivacyPage({super.key, required this.store, this.cloud});
+  const DataPrivacyPage({super.key, required this.store});
   final JobStore store;
-  final CloudController? cloud;
+
   @override
   State<DataPrivacyPage> createState() => _DataPrivacyPageState();
 }
 
 class _DataPrivacyPageState extends State<DataPrivacyPage> {
   bool busy = false;
-  void message(String text) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-    }
-  }
 
-  Future<void> run(Future<void> Function() action) async {
+  JobStore get store => widget.store;
+  bool get isSeeker => store.currentUser?.role == UserRole.seeker;
+
+  Future<void> _run(Future<void> Function() action) async {
     setState(() => busy = true);
     try {
       await action();
-    } on FormatException catch (e) {
-      message(e.message);
+    } on FormatException catch (error) {
+      if (mounted) showSnack(context, error.message);
     } catch (_) {
-      message(
-        'Tindakan belum berhasil. Data tidak dihapus tanpa konfirmasi. Coba lagi.',
-      );
+      if (mounted) {
+        showSnack(
+          context,
+          'Tindakan belum berhasil. Data tidak dihapus tanpa konfirmasi. Coba lagi.',
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<bool> confirm(String title, String description, String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(title),
-          content: Text(description),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(action),
-            ),
-          ],
+  Future<void> _restore() async {
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'Cadangan JSON',
+          extensions: ['json'],
+          mimeTypes: ['application/json'],
         ),
-      ) ??
-      false;
+      ],
+    );
+    if (file == null) return;
+    if (await file.length() > 8 * 1024 * 1024) {
+      throw const FormatException('Berkas terlalu besar. Maksimal 8 MB.');
+    }
+    final raw = await file.readAsString();
+    if (!mounted) return;
+    final yes = await confirmAction(
+      context,
+      title: 'Ganti data akun dengan cadangan?',
+      message:
+          'Data akun saat ini akan diganti dengan isi cadangan. Ekspor cadangan terlebih dahulu bila ada catatan yang perlu disimpan.',
+      confirmLabel: 'Pulihkan',
+    );
+    if (yes != true) return;
+    await store.importBackup(raw);
+    await ReminderService.instance.cancelAll();
+    if (mounted) {
+      showSnack(
+        context,
+        store.storageError ??
+            'Data dipulihkan. Aktifkan ulang pengingat agenda bila diperlukan.',
+      );
+    }
+  }
+
+  Future<void> _clearData() async {
+    final yes = await confirmAction(
+      context,
+      title: 'Hapus data akun?',
+      message:
+          'Data pribadi akun ini akan dikosongkan. Akun tetap bisa masuk kembali. Ekspor cadangan terlebih dahulu bila diperlukan.',
+      confirmLabel: 'Hapus data',
+      destructive: true,
+    );
+    if (yes != true) return;
+    await ReminderService.instance.cancelAll();
+    await store.clearPersonal();
+    if (mounted) {
+      showSnack(context, store.storageError ?? 'Data akun dihapus.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Data & privasi')),
     body: ListView(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
-        const Text(
-          'Datamu,\nkendalimu.',
-          style: TextStyle(
-            fontSize: 34,
-            height: 1.05,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1.5,
-          ),
+        const PageTitle(
+          'Datamu, kendalimu.',
+          subtitle:
+              'Cadangan memuat data akun yang sedang masuk. Berkas ekspor tidak dienkripsi, jadi simpan di tempat aman.',
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Cadangan memuat favorit, catatan, agenda, dan preferensi. Simpan di tempat aman karena berkas ekspor tidak dienkripsi.',
-          style: TextStyle(color: muted, height: 1.7),
+        const InfoNotice(
+          icon: Icons.lock_outline_rounded,
+          text:
+              'Data akun dan lowongan tersimpan di database lokal perangkat ini. Tidak ada sinkronisasi ke server.',
         ),
-        const SizedBox(height: 24),
-        ListTile(
-          leading: const Icon(Icons.download_outlined),
-          title: const Text('Ekspor cadangan JSON'),
-          subtitle: const Text('Untuk memulihkan data di perangkat lain'),
-          enabled: !busy,
-          onTap: () => run(
-            () => shareDocument(
-              context,
-              widget.store.exportBackup(),
-              'langkahkerja-backup.json',
-              'application/json',
-            ),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.table_view_outlined),
-          title: const Text('Ekspor lamaran CSV'),
-          subtitle: const Text('Dapat dibuka di spreadsheet; termasuk catatan'),
-          enabled: !busy,
-          onTap: () => run(
-            () => shareDocument(
-              context,
-              applicationsCsv(widget.store),
-              'langkahkerja-lamaran.csv',
-              'text/csv',
-            ),
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.upload_file_outlined),
-          title: const Text('Pulihkan cadangan JSON'),
-          subtitle: const Text('Mengganti data perangkat setelah konfirmasi'),
-          enabled: !busy,
-          onTap: () => run(() async {
-            final file = await openFile(
-              acceptedTypeGroups: [
-                const XTypeGroup(
-                  label: 'Cadangan JSON',
-                  extensions: ['json'],
-                  mimeTypes: ['application/json'],
+        const SizedBox(height: 16),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.download_outlined),
+                title: const Text(
+                  'Ekspor cadangan JSON',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Untuk memulihkan data akun di perangkat lain',
+                  style: TextStyle(fontSize: 12),
+                ),
+                enabled: !busy,
+                onTap: () => _run(
+                  () => shareDocument(
+                    context,
+                    store.exportBackup(),
+                    'langkahkerja-backup.json',
+                    'application/json',
+                  ),
+                ),
+              ),
+              if (isSeeker) ...[
+                const Divider(indent: 16, endIndent: 16),
+                ListTile(
+                  leading: const Icon(Icons.table_view_outlined),
+                  title: const Text(
+                    'Ekspor lamaran CSV',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text(
+                    'Dapat dibuka di aplikasi spreadsheet',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  enabled: !busy,
+                  onTap: () => _run(
+                    () => shareDocument(
+                      context,
+                      applicationsCsv(store),
+                      'langkahkerja-lamaran.csv',
+                      'text/csv',
+                    ),
+                  ),
                 ),
               ],
-            );
-            if (file == null) return;
-            if (await file.length() > 8 * 1024 * 1024) {
-              throw const FormatException(
-                'Berkas terlalu besar. Maksimal 8 MB.',
-              );
-            }
-            final raw = await file.readAsString();
-            if (!await confirm(
-              'Ganti data dengan cadangan?',
-              'Data saat ini akan diganti. Jika terhubung ke akun, perubahan ini akan disinkronkan. Ekspor cadangan saat ini terlebih dahulu bila diperlukan.',
-              'Pulihkan',
-            )) {
-              return;
-            }
-            await widget.store.importBackup(raw);
-            await ReminderService.instance.cancelAll();
-            message(
-              widget.store.storageError ??
-                  'Data dipulihkan. Aktifkan ulang notifikasi agenda pada perangkat ini jika diperlukan.',
-            );
-          }),
-        ),
-        const Divider(height: 32),
-        ListTile(
-          leading: const Icon(Icons.history),
-          title: const Text('Hapus riwayat pencarian'),
-          enabled: !busy,
-          onTap: () => run(() async {
-            if (!await confirm(
-              'Hapus riwayat pencarian?',
-              'Pencarian tersimpan dan catatan lamaran tidak ikut dihapus.',
-              'Hapus riwayat',
-            )) {
-              return;
-            }
-            widget.store.recentSearches.clear();
-            await widget.store.persist();
-            message('Riwayat pencarian dihapus.');
-          }),
-        ),
-        ListTile(
-          leading: const Icon(Icons.cached),
-          title: const Text('Bersihkan cache lowongan'),
-          subtitle: const Text('Favorit dan catatan lamaran tetap disimpan'),
-          enabled: !busy,
-          onTap: () => run(() async {
-            await widget.store.clearCache();
-            message('Cache lowongan dibersihkan.');
-          }),
-        ),
-        ListTile(
-          leading: const Icon(Icons.delete_outline),
-          title: const Text('Hapus semua data pribadi'),
-          subtitle: const Text(
-            'Favorit, catatan, preferensi, agenda, dan checklist',
-          ),
-          enabled: !busy,
-          onTap: () => run(() async {
-            if (!await confirm(
-              'Hapus semua data pribadi?',
-              'Tindakan ini menghapus data lokal dan mengosongkan data akun pada sinkronisasi berikutnya. Akun email tetap ada. Ekspor cadangan terlebih dahulu bila diperlukan.',
-              'Hapus data',
-            )) {
-              return;
-            }
-            await ReminderService.instance.cancelAll();
-            await widget.store.clearPersonal(
-              forgetAccount: widget.cloud?.user == null,
-            );
-            if (widget.cloud?.user != null) await widget.cloud!.sync();
-            message(
-              widget.store.storageError ??
-                  (widget.cloud?.error != null
-                      ? 'Data lokal dihapus. Penghapusan data cloud belum tersinkron; coba sinkronkan lagi.'
-                      : 'Data pribadi dihapus.'),
-            );
-          }),
-        ),
-        const Divider(height: 32),
-        ListTile(
-          leading: const Icon(Icons.privacy_tip_outlined),
-          title: const Text('Kebijakan privasi'),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
+              const Divider(indent: 16, endIndent: 16),
+              ListTile(
+                leading: const Icon(Icons.upload_file_outlined),
+                title: const Text(
+                  'Pulihkan cadangan JSON',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Mengganti data akun ini setelah konfirmasi',
+                  style: TextStyle(fontSize: 12),
+                ),
+                enabled: !busy,
+                onTap: () => _run(_restore),
+              ),
+            ],
           ),
         ),
+        if (isSeeker) ...[
+          const SizedBox(height: 16),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.history_rounded),
+                  title: const Text(
+                    'Hapus riwayat pencarian',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  enabled: !busy,
+                  onTap: () => _run(() async {
+                    final yes = await confirmAction(
+                      context,
+                      title: 'Hapus riwayat pencarian?',
+                      message:
+                          'Pencarian tersimpan dan catatan lamaran tidak ikut dihapus.',
+                      confirmLabel: 'Hapus riwayat',
+                      destructive: true,
+                    );
+                    if (yes != true) return;
+                    store.recentSearches.clear();
+                    await store.persist();
+                    if (context.mounted) {
+                      showSnack(context, 'Riwayat pencarian dihapus.');
+                    }
+                  }),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
-        const Text(
-          'Penghapusan akun beserta data server tersedia di hamburger → Profil & preferensi → Akun & sinkronisasi. Pada perangkat lain, salinan offline mungkin tetap ada sampai perangkat tersambung atau datanya dibersihkan.',
-          style: TextStyle(fontSize: 11, color: muted, height: 1.7),
-        ),
-        if (busy)
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Center(child: CircularProgressIndicator()),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: ListTile(
+            leading: const Icon(
+              Icons.delete_outline_rounded,
+              color: dangerColor,
+            ),
+            title: const Text(
+              'Hapus data akun',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: dangerColor,
+              ),
+            ),
+            subtitle: const Text(
+              'Mengosongkan data akun ini tanpa menghapus akun',
+              style: TextStyle(fontSize: 12),
+            ),
+            enabled: !busy,
+            onTap: () => _run(_clearData),
           ),
+        ),
+        if (busy) ...[
+          const SizedBox(height: 18),
+          const Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+        ],
       ],
     ),
   );

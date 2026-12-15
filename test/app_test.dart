@@ -2,11 +2,56 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:langkah_kerja/main.dart';
-import 'package:langkah_kerja/services/job_store.dart';
+import 'package:langkah_kerja/models/account.dart';
 import 'package:langkah_kerja/models/job.dart';
 import 'package:langkah_kerja/models/reminder_target.dart';
+import 'package:langkah_kerja/screens/auth.dart';
+import 'package:langkah_kerja/screens/detail.dart';
+import 'package:langkah_kerja/screens/job_form.dart';
+import 'package:langkah_kerja/services/auth.dart';
+import 'package:langkah_kerja/services/job_store.dart';
+import 'package:langkah_kerja/services/local_database.dart';
+import 'package:langkah_kerja/services/persistence.dart';
 import 'package:langkah_kerja/services/reminders.dart';
+
+Future<({JobStore store, AuthController auth, LocalDatabase db})> _harness({
+  bool onboardingSeen = true,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  final db = await LocalDatabase.open(
+    prefs,
+    persistence: AppPersistence(prefs),
+  );
+  if (onboardingSeen) await db.completeOnboarding();
+  final store = JobStore(prefs, db);
+  final auth = AuthController(db, store);
+  return (store: store, auth: auth, db: db);
+}
+
+Future<void> _tapNav(WidgetTester tester, String label) async {
+  final nav = find.byType(NavigationBar);
+  if (nav.evaluate().isNotEmpty) {
+    await tester.tap(find.descendant(of: nav, matching: find.text(label)));
+  } else {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text(label),
+      ),
+    );
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> _loginDemo(WidgetTester tester, Key cardKey) async {
+  await tester.tap(find.byKey(cardKey));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+  await tester.tap(find.byKey(const ValueKey('login-submit')));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,66 +60,222 @@ void main() {
       ..addFont(rootBundle.load('assets/fonts/Manrope.ttf'));
     await font.load();
   });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('onboarding tampil pertama kali dan dapat diselesaikan', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = await _harness(onboardingSeen: false);
+    await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
+    await tester.pumpAndSettle();
+    expect(find.text('Langkah kecil,\nmasa depan besar.'), findsOneWidget);
+    expect(h.db.hasSeenOnboarding, isFalse);
+    for (final expected in [
+      'Mau cari kerja\natau cari tim?',
+      'Lamar langsung,\npantau progresnya.',
+    ]) {
+      await tester.ensureVisible(find.byKey(const ValueKey('onboarding-next')));
+      await tester.tap(find.byKey(const ValueKey('onboarding-next')));
+      await tester.pumpAndSettle();
+      expect(find.text(expected), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const ValueKey('onboarding-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat datang kembali.'), findsOneWidget);
+    expect(h.db.hasSeenOnboarding, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
-    'menu pilih peran menggantikan onboarding dan memilih cari kerja',
+    'login memvalidasi input dan akun demo membuka ruang pencari kerja',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final store = JobStore(prefs);
-      await tester.pumpWidget(LangkahKerjaApp(store: store));
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final h = await _harness();
+      await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
       await tester.pumpAndSettle();
-      expect(find.text('Cari Kerja (Employee)'), findsWidgets);
-      await tester.tap(find.text('Cari Kerja (Employee)'));
+      expect(find.text('Selamat datang kembali.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('login-submit')));
       await tester.pumpAndSettle();
-      expect(store.onboardingComplete, isTrue);
-      expect(store.activeRole, 'employee');
-      expect((JobStore(prefs)..restore()).onboardingComplete, isTrue);
-      expect(find.text('Eksplorasi'), findsOneWidget);
+      expect(find.text('Isi email.'), findsOneWidget);
+      expect(find.text('Isi kata sandi.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('login-email')),
+        'salah@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('login-password')),
+        'salahbanget',
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+      await tester.tap(find.byKey(const ValueKey('login-submit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Email atau kata sandi salah.'), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('demo-seeker')));
+      await _loginDemo(tester, const ValueKey('demo-seeker'));
+      expect(find.text('Hai, Alya.'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      for (final label in ['Beranda', 'Lowongan', 'Lamaran', 'Profil']) {
+        expect(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('Admin'), findsNothing);
+      expect(find.text('Switch Mode'), findsNothing);
+      expect(find.byType(Drawer), findsNothing);
+      expect(h.auth.user?.role, UserRole.seeker);
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('menu pilih peran dapat memilih post kerja employer', (
+
+  testWidgets('registrasi akun perusahaan membuka ruang kerja perusahaan', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final store = JobStore(prefs);
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = await _harness();
+    await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
     await tester.pumpAndSettle();
-    expect(find.text('Post Kerja (Employer)'), findsWidgets);
-    await tester.tap(find.text('Post Kerja (Employer)'));
+    await tester.ensureVisible(find.byKey(const ValueKey('open-register')));
+    await tester.tap(find.byKey(const ValueKey('open-register')));
     await tester.pumpAndSettle();
-    expect(store.onboardingComplete, isTrue);
-    expect(store.activeRole, 'employer');
-    expect(find.text('Lowongan'), findsWidgets);
+    expect(find.text('Buat akun baru.'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('role-employer')));
+    await tester.tap(find.byKey(const ValueKey('role-employer')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('register-name')),
+      'PT Maju Bersama',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register-email')),
+      'rekrutmen@majubersama.id',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register-password')),
+      'rahasia123',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('register-confirm')),
+      'rahasia123',
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('register-submit')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('register-submit')));
+    await tester.pumpAndSettle();
+
+    expect(h.auth.user?.role, UserRole.employer);
+    expect(find.text('Belum ada lowongan'), findsOneWidget);
+    expect(find.text('Pasang lowongan'), findsWidgets);
+    for (final label in ['Lowongan', 'Pelamar', 'Profil']) {
+      expect(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(h.store.employerJobs, isEmpty);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('tombol baca kebijakan privasi membuka halaman kebijakan', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final store = JobStore(prefs);
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
+
+  testWidgets(
+    'pencari kerja mencari lowongan, menyimpan, dan mencatat status',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final h = await _harness();
+      await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
+      await tester.pumpAndSettle();
+      await _loginDemo(tester, const ValueKey('demo-seeker'));
+
+      await _tapNav(tester, 'Lowongan');
+      expect(find.byKey(const ValueKey('explore-search')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('explore-search')),
+        'Backend',
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Backend Engineer (Go)'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Backend Engineer (Go)'), findsOneWidget);
+      expect(find.text('UI/UX Designer'), findsNothing);
+
+      await tester.tap(find.text('Backend Engineer (Go)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(JobDetail), findsOneWidget);
+      await tester.tap(find.byTooltip('Simpan lowongan'));
+      await tester.pumpAndSettle();
+      expect(h.store.saved.length, 1);
+      expect(find.text('Lamar lewat LangkahKerja'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('detail-apply')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('apply-phone')),
+        '081211112222',
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('apply-submit')));
+      await tester.tap(find.byKey(const ValueKey('apply-submit')));
+      await tester.pumpAndSettle();
+      expect(
+        h.store.applications['ruangdigital-backend'],
+        ApplicationStatus.applied,
+      );
+      expect(find.text('Lamaran sudah terkirim'), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await _tapNav(tester, 'Lamaran');
+      await tester.scrollUntilVisible(
+        find.text('2 lamaran tercatat'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('2 lamaran tercatat'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('lamaran manual tersimpan dari tab Lamaran', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = await _harness();
+    await h.auth.signIn(
+      LocalDatabase.demoSeekerEmail,
+      LocalDatabase.demoPassword,
+    );
+    await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
     await tester.pumpAndSettle();
-    expect(find.text('Baca kebijakan privasi'), findsOneWidget);
-    await tester.tap(find.text('Baca kebijakan privasi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kebijakan privasi'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets('lamaran manual tersimpan tanpa membutuhkan akun atau feed', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final store = JobStore(await SharedPreferences.getInstance())
-      ..onboardingComplete = true
-      ..useDemo();
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lamaran'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Catat lowongan sendiri'));
+
+    await _tapNav(tester, 'Lamaran');
+    await tester.tap(find.text('Catat lamaran'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('manual-title')),
@@ -85,142 +286,215 @@ void main() {
       'Perusahaan Contoh',
     );
     await tester.scrollUntilVisible(
-      find.text('Simpan catatan lamaran'),
-      250,
+      find.text('Simpan lamaran'),
+      200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Simpan catatan lamaran'));
+    await tester.tap(find.text('Simpan lamaran'));
     await tester.pumpAndSettle();
-    expect(store.applications.length, 1);
-    expect(store.applicationJobs.values.single.title, 'Flutter Engineer');
-    expect(store.applicationJobs.values.single.demo, isFalse);
+    expect(h.store.applications.length, 2);
+    expect(
+      h.store.applicationJobs.values.any(
+        (job) => job.title == 'Flutter Engineer',
+      ),
+      isTrue,
+    );
+    expect(find.text('2 lamaran tercatat'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('menu hamburger membuka perjalanan tanpa tab profil ganda', (
+
+  testWidgets('perusahaan memasang lowongan dan menambah pelamar', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
-    final store = JobStore(await SharedPreferences.getInstance())
-      ..onboardingComplete = true
-      ..useDemo();
-    await store.track(demoJobs.first, ApplicationStatus.interview);
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = await _harness();
+    await h.auth.signIn(
+      LocalDatabase.demoEmployerEmail,
+      LocalDatabase.demoPassword,
+    );
+    await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
     await tester.pumpAndSettle();
+    expect(h.store.employerJobs.length, 10);
+    expect(find.text('Pasang lowongan'), findsWidgets);
 
-    // Profile and tools live in the drawer; primary tabs remain unchanged.
-    expect(find.text('Beranda'), findsOneWidget);
-    expect(find.text('Eksplorasi'), findsOneWidget);
-    expect(find.text('Lamaran'), findsOneWidget);
-    expect(find.text('Profil & preferensi'), findsNothing);
-    await tester.tap(find.byTooltip('Buka menu utama'));
+    await tester.tap(find.text('Pasang lowongan'));
     await tester.pumpAndSettle();
-    expect(find.text('Peluang'), findsOneWidget);
-    expect(find.text('Buat CV'), findsOneWidget);
-    expect(find.text('Surat lamaran kerja'), findsOneWidget);
-    await tester.tap(find.text('Peluang'));
+    expect(find.byType(JobFormPage), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('job-submit')));
     await tester.pumpAndSettle();
-    expect(find.text('Temukan\npeluangmu.'), findsOneWidget);
+    expect(find.text('Isi judul posisi.'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Buka menu utama'));
+    await tester.enterText(
+      find.byKey(const ValueKey('job-title')),
+      'Backend Engineer',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('job-location')),
+      'Jakarta Selatan',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('job-description')),
+      'Membangun layanan backend.',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('job-requirements')),
+      'Menguasai Dart dan SQL.',
+    );
+    await tester.ensureVisible(find.text('Tautan lowongan'));
+    await tester.tap(find.text('Tautan lowongan'));
     await tester.pumpAndSettle();
-    final drawerScroll = find.descendant(
-      of: find.byType(Drawer),
-      matching: find.byType(Scrollable),
+    await tester.enterText(
+      find.byKey(const ValueKey('job-apply')),
+      'https://majubersama.id/karier',
+    );
+    await tester.tap(find.byKey(const ValueKey('job-submit')));
+    await tester.pumpAndSettle();
+    expect(h.store.employerJobs.length, 11);
+    expect(
+      h.store.employerJobs.values.any((job) => job.title == 'Backend Engineer'),
+      isTrue,
+    );
+
+    await _tapNav(tester, 'Pelamar');
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('applicant-name')),
+      'Rina Kusuma',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email (opsional)'),
+      'rina@example.com',
     );
     await tester.scrollUntilVisible(
-      find.text('Upload identitas'),
-      100,
-      scrollable: drawerScroll,
+      find.byKey(const ValueKey('applicant-submit')),
+      200,
+      scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Pasfoto 3×4'), findsOneWidget);
-    expect(find.text('Upload identitas'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Profil & preferensi'),
-      100,
-      scrollable: drawerScroll,
-    );
-    expect(find.text('Profil & preferensi'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Perjalanan karier'),
-      100,
-      scrollable: drawerScroll,
-    );
-    await tester.tap(find.text('Perjalanan karier'));
+    await tester.ensureVisible(find.byKey(const ValueKey('applicant-submit')));
     await tester.pumpAndSettle();
-
-    expect(find.text('Perjalanan karier'), findsOneWidget);
-    expect(find.text('PETA PERJALANANMU'), findsOneWidget);
-    expect(find.text('Interview'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('applicant-submit')));
+    await tester.pumpAndSettle();
+    expect(h.store.employerApplicants.length, 2);
+    expect(find.text('Rina Kusuma'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('draf surat mengambil posisi dari peluang yang sudah dimuat', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final store = JobStore(await SharedPreferences.getInstance())
-      ..onboardingComplete = true
-      ..useDemo();
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Buka menu utama'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Surat lamaran kerja'));
-    await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButton<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Junior UI/UX Designer · Studio Tumbuh'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
-      'Junior UI/UX Designer',
-    );
-    expect(
-      tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
-      'Studio Tumbuh',
-    );
+  testWidgets(
+    'pencari kerja baru dapat mendaftar dan melamar lowongan perusahaan',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final h = await _harness();
+      await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('open-register')));
+      await tester.tap(find.byKey(const ValueKey('open-register')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('register-name')),
+        'Sari Pelamar',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('register-email')),
+        'sari@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('register-password')),
+        'rahasia123',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('register-confirm')),
+        'rahasia123',
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('register-submit')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('register-submit')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('register-submit')));
+      await tester.pumpAndSettle();
+      expect(h.auth.user?.name, 'Sari Pelamar');
+      expect(find.text('Hai, Sari.'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Susun draf surat'),
-      150,
-      scrollable: find
-          .descendant(
-            of: find.byType(Scaffold).last,
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.ensureVisible(find.text('Susun draf surat'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Susun draf surat'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('DRAF UNTUK DITINJAU'),
-      150,
-      scrollable: find
-          .descendant(
-            of: find.byType(Scaffold).last,
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(find.text('DRAF UNTUK DITINJAU'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await _tapNav(tester, 'Lowongan');
+      await tester.enterText(
+        find.byKey(const ValueKey('explore-search')),
+        'Senior Mobile',
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Senior Mobile Engineer (Flutter)'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Senior Mobile Engineer (Flutter)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lamar lewat LangkahKerja'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('detail-apply')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('apply-phone')),
+        '081298765432',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('apply-message')),
+        'Saya siap berkontribusi.',
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('apply-submit')));
+      await tester.tap(find.byKey(const ValueKey('apply-submit')));
+      await tester.pumpAndSettle();
+      expect(
+        h.store.applications['sample-employer-mobile'],
+        ApplicationStatus.applied,
+      );
+      expect(find.text('Lamaran sudah terkirim'), findsOneWidget);
+
+      await h.auth.signOut();
+      await h.auth.signIn(
+        LocalDatabase.demoEmployerEmail,
+        LocalDatabase.demoPassword,
+      );
+      await tester.pumpAndSettle();
+      await _tapNav(tester, 'Pelamar');
+      expect(find.text('Sari Pelamar'), findsOneWidget);
+      final applicant = h.store.employerApplicants.firstWhere(
+        (item) => item['candidateEmail'] == 'sari@example.com',
+      );
+      expect(applicant['candidatePhone'], '081298765432');
+      expect(
+        applicant['applicantUserId'],
+        h.db.users.firstWhere((user) => user.email == 'sari@example.com').id,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('ketukan pengingat membuka lamaran dan menolak agenda lama', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
-    final store = JobStore(await SharedPreferences.getInstance())
-      ..onboardingComplete = true
-      ..useDemo();
-    final job = demoJobs.first;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final h = await _harness();
+    await h.auth.signIn(
+      LocalDatabase.demoSeekerEmail,
+      LocalDatabase.demoPassword,
+    );
+    final job = h.store.applicationJobs['sample-employer-mobile']!;
     final at = DateTime.now().add(const Duration(days: 1));
-    await store.track(job, ApplicationStatus.interview);
-    await store.setFollowUp(job.id, at);
+    await h.store.setFollowUp(job.id, at);
     final pending = ReminderService.instance.pendingOpen;
     addTearDown(() => pending.value = null);
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
+    await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
     await tester.pumpAndSettle();
     pending.value = ReminderTarget(job.id, at.millisecondsSinceEpoch);
     await tester.pumpAndSettle();
@@ -228,7 +502,7 @@ void main() {
     expect(find.text(job.title), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await store.setFollowUp(job.id, at.add(const Duration(hours: 1)));
+    await h.store.setFollowUp(job.id, at.add(const Duration(hours: 1)));
     pending.value = ReminderTarget(job.id, at.millisecondsSinceEpoch);
     await tester.pumpAndSettle();
     expect(find.text('Detail lowongan'), findsNothing);
@@ -236,151 +510,96 @@ void main() {
     expect(pending.value, isNull);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('kategori dan filter remote tetap bekerja pada layar kecil', (
+
+  testWidgets('keluar dan masuk akun lain menampilkan ruang kerja berbeda', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
-    final store = JobStore(await SharedPreferences.getInstance())
-      ..onboardingComplete = true
-      ..useDemo();
-    tester.view.physicalSize = const Size(320, 740);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
+    final h = await _harness();
+    await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Eksplorasi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Desain'));
-    await tester.pumpAndSettle();
+    await _loginDemo(tester, const ValueKey('demo-seeker'));
+    expect(find.text('Hai, Alya.'), findsOneWidget);
+
+    await _tapNav(tester, 'Profil');
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const PageStorageKey('profil-tab')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
-      find.text('Junior UI/UX Designer'),
-      100,
-      scrollable: find.byType(Scrollable).first,
+      find.widgetWithText(OutlinedButton, 'Keluar'),
+      250,
+      scrollable: scrollable,
     );
-    expect(find.text('Junior UI/UX Designer'), findsOneWidget);
-    expect(find.text('Flutter Developer Intern'), findsNothing);
-    await tester.tap(find.text('Teknologi'));
+    await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'Keluar'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, 600));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Keluar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Filter lowongan'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Kerja remote'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Kerja remote'));
-    await tester.tap(find.text('Tampilkan lowongan'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Belum ada yang cocok'),
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Belum ada yang cocok'), findsOneWidget);
-    await tester.tap(find.byTooltip('Buka menu utama'));
-    await tester.pumpAndSettle();
-    final drawerScroll = find.descendant(
-      of: find.byType(Drawer),
-      matching: find.byType(Scrollable),
-    );
-    await tester.scrollUntilVisible(
-      find.text('Profil & preferensi'),
-      100,
-      scrollable: drawerScroll,
-    );
-    await tester.tap(find.text('Profil & preferensi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Nama panggilan'), findsOneWidget);
-    await tester.tap(find.text('Lamaran'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Langkahmu dimulai di sini'),
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Langkahmu dimulai di sini'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(h.auth.user, isNull);
+
+    await _loginDemo(tester, const ValueKey('demo-employer'));
+    expect(find.text('Pasang lowongan'), findsWidgets);
+    expect(h.auth.user?.role, UserRole.employer);
+    expect(h.store.employerJobs.length, 10);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('teks besar tetap dapat digunakan pada layar 320 piksel', (
+
+  testWidgets('teks besar dan layar 320 piksel tetap dapat digunakan', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(320, 740);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final store = JobStore(await SharedPreferences.getInstance())..useDemo();
-    await tester.pumpWidget(LangkahKerjaApp(store: store));
+    final h = await _harness();
+    await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Lewati'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mulai melangkah'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    for (final label in ['Eksplorasi', 'Lamaran']) {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('demo-seeker')));
+    await _loginDemo(tester, const ValueKey('demo-seeker'));
+    expect(tester.takeException(), isNull, reason: 'Beranda');
+    for (final label in ['Lowongan', 'Lamaran', 'Profil']) {
+      await _tapNav(tester, label);
       expect(tester.takeException(), isNull, reason: label);
     }
-    await tester.tap(find.byTooltip('Buka menu utama'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Profil & preferensi'),
-      100,
-      scrollable: find.descendant(
-        of: find.byType(Drawer),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.ensureVisible(find.text('Profil & preferensi'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Profil & preferensi'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
   });
+
   testWidgets(
-    'alur demo: buka lowongan, simpan favorit, lalu catat interview',
+    'layar lebar memakai navigation rail yang sama untuk kedua peran',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final store = JobStore(await SharedPreferences.getInstance())
-        ..onboardingComplete = true
-        ..useDemo();
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(1200, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(LangkahKerjaApp(store: store));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Eksplorasi'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Junior UI/UX Designer'),
-        100,
-        scrollable: find.byType(Scrollable).first,
+      final h = await _harness();
+      await h.auth.signIn(
+        LocalDatabase.demoSeekerEmail,
+        LocalDatabase.demoPassword,
       );
-      await tester.tap(find.text('Junior UI/UX Designer'));
+      await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Simpan favorit'));
-      await tester.pumpAndSettle();
-      expect(store.saved.length, 1);
-      await tester.scrollUntilVisible(
-        find.text('Status lamaran'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(
-        find.byType(DropdownButtonFormField<ApplicationStatus>).first,
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('Hai, Alya.'), findsOneWidget);
+
+      await h.auth.signOut();
+      await h.auth.signIn(
+        LocalDatabase.demoEmployerEmail,
+        LocalDatabase.demoPassword,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Interview').last);
-      await tester.pumpAndSettle();
-      expect(store.applications.values.single.label, 'Interview');
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(h.store.employerJobs.length, 10);
       expect(tester.takeException(), isNull);
     },
   );

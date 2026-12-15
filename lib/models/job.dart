@@ -2,7 +2,7 @@ import 'package:html/parser.dart' as html;
 import 'package:characters/characters.dart';
 
 enum ApplicationStatus {
-  planned('Ingin dilamar'),
+  planned('Akan dilamar'),
   applied('Sudah dilamar'),
   interview('Interview'),
   accepted('Diterima'),
@@ -25,8 +25,10 @@ class Job {
     this.demo = false,
     this.createdAt,
     this.jobTypes = const [],
-    this.source = 'Arbeitnow',
+    this.source = 'LangkahKerja',
     this.salary,
+    this.applyEmail,
+    this.applyInApp = false,
   });
   final String id, title, company, location, description, url;
   final bool remote, demo;
@@ -35,6 +37,8 @@ class Job {
   final List<String> jobTypes;
   final String source;
   final String? salary;
+  final String? applyEmail;
+  final bool applyInApp;
 
   factory Job.fromJson(Map<String, dynamic> json) {
     final id = '${json['slug'] ?? ''}'.trim();
@@ -55,13 +59,19 @@ class Job {
       location: json['location'] as String? ?? 'Tidak disebutkan',
       description: json['description'] as String? ?? '',
       url: json['url'] as String? ?? '',
+      applyEmail:
+          json['apply_email'] is String &&
+              isValidEmail(json['apply_email'] as String)
+          ? (json['apply_email'] as String).trim()
+          : null,
+      applyInApp: json['apply_in_app'] == true,
       remote: json['remote'] == true,
       tags: (json['tags'] as List? ?? []).whereType<String>().take(20).toList(),
       jobTypes: (json['job_types'] as List? ?? [])
           .whereType<String>()
           .take(20)
           .toList(),
-      source: '${json['source'] ?? 'Arbeitnow'}',
+      source: '${json['source'] ?? 'LangkahKerja'}',
       salary:
           json['salary'] is String &&
               (json['salary'] as String).trim().isNotEmpty
@@ -90,6 +100,8 @@ class Job {
     'job_types': jobTypes,
     'source': source,
     'salary': salary,
+    if (applyEmail != null) 'apply_email': applyEmail,
+    if (applyInApp) 'apply_in_app': true,
   };
 
   String get plainDescription => html.parseFragment(description).text ?? '';
@@ -97,6 +109,11 @@ class Job {
       '$title $company $location ${tags.join(' ')} ${jobTypes.join(' ')} $plainDescription'
           .toLowerCase();
   Uri? get applicationUri => safeExternalUri(url);
+  String? get validApplyEmail => applyEmail != null && isValidEmail(applyEmail!)
+      ? applyEmail!.trim()
+      : null;
+  bool get canApplyExternally =>
+      validApplyEmail != null || applicationUri != null;
 
   String get safeDescription {
     final fragment = html.parseFragment(description);
@@ -117,6 +134,10 @@ class Job {
     return fragment.outerHtml;
   }
 }
+
+final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
+bool isValidEmail(String value) => _emailPattern.hasMatch(value.trim());
 
 Uri? safeExternalUri(String value) {
   final uri = Uri.tryParse(value.trim());

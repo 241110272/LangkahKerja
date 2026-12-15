@@ -1,45 +1,33 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'config.dart';
+
+import 'models/account.dart';
+import 'models/reminder_target.dart';
 import 'screens/app.dart';
-import 'screens/onboarding.dart';
-import 'screens/employer.dart';
-import 'screens/admin.dart';
-import 'screens/account.dart';
+import 'screens/auth.dart';
 import 'screens/detail.dart';
-import 'services/app_scope.dart';
-import 'services/cloud.dart';
-import 'services/job_api.dart';
+import 'screens/employer.dart';
+import 'screens/onboarding.dart';
+import 'services/auth.dart';
 import 'services/job_store.dart';
+import 'services/local_database.dart';
 import 'services/persistence.dart';
 import 'services/reminders.dart';
+import 'theme.dart';
+
+export 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks([
-      'Manrope',
-    ], await rootBundle.loadString('assets/fonts/OFL-Manrope.txt'));
-  });
   runApp(const Bootstrap());
 }
 
-const plum = Color(0xFF281531);
-const ink = Color(0xFF21122A);
-const lavender = Color(0xFFE8DFFA);
-const muted = Color(0xFF71677E);
-const canvas = Color(0xFFFAF9F7);
-const line = Color(0xFFECE8EF);
-const lime = Color(0xFFEAF3B4);
-
 class LangkahKerjaApp extends StatelessWidget {
-  const LangkahKerjaApp({super.key, required this.store, this.cloud});
+  const LangkahKerjaApp({super.key, required this.store, required this.auth});
   final JobStore store;
-  final CloudController? cloud;
+  final AuthController auth;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'LangkahKerja',
@@ -47,109 +35,8 @@ class LangkahKerjaApp extends StatelessWidget {
     locale: const Locale('id', 'ID'),
     supportedLocales: const [Locale('id', 'ID'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: canvas,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: plum,
-        primary: plum,
-        secondary: lavender,
-        surface: canvas,
-      ),
-      fontFamily: 'Manrope',
-      textTheme: const TextTheme(
-        bodyMedium: TextStyle(color: ink, height: 1.5),
-        bodyLarge: TextStyle(color: ink),
-        titleLarge: TextStyle(color: ink, fontWeight: FontWeight.w800),
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: canvas,
-        foregroundColor: ink,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        elevation: 0,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: .88),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 15,
-        ),
-        hintStyle: const TextStyle(color: muted, fontSize: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: line),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: line),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: plum),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-      ),
-      chipTheme: const ChipThemeData(
-        side: BorderSide(color: line),
-        selectedColor: lavender,
-      ),
-      dividerTheme: const DividerThemeData(color: line),
-    ),
-    builder: (context, child) => AppScope(
-      cloud: cloud,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 600) return child!;
-          final height = constraints.maxHeight - 32;
-          return DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFF1ECF9),
-                  Color(0xFFE2D7F1),
-                  Color(0xFFF4EFF8),
-                ],
-              ),
-            ),
-            child: Center(
-              child: Container(
-                width: 430,
-                height: height,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: plum.withValues(alpha: .12),
-                      blurRadius: 45,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(size: Size(430, height)),
-                  child: child!,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    ),
-    home: AppRoot(store: store, cloud: cloud),
+    theme: buildAppTheme(),
+    home: AppRoot(store: store, auth: auth),
   );
 }
 
@@ -160,31 +47,15 @@ class Bootstrap extends StatefulWidget {
 }
 
 class _BootstrapState extends State<Bootstrap> {
-  late Future<(JobStore, CloudController)> future = prepare();
-  Future<(JobStore, CloudController)> prepare() async {
+  late Future<(JobStore, AuthController)> future = prepare();
+
+  Future<(JobStore, AuthController)> prepare() async {
     final prefs = await SharedPreferences.getInstance();
     final persistence = await AppPersistence.open(prefs);
-    SupabaseClient? client;
-    if (AppConfig.backendConfigured) {
-      await Supabase.initialize(
-        url: AppConfig.supabaseUrl,
-        publishableKey: AppConfig.supabaseKey,
-        authOptions: FlutterAuthClientOptions(
-          localStorage: kIsWeb
-              ? SharedPreferencesLocalStorage(
-                  persistSessionKey: 'langkahkerja.auth.web',
-                )
-              : const SecureSessionStorage(),
-        ),
-      );
-      client = Supabase.instance.client;
-    }
-    final store = JobStore(
-      prefs,
-      persistence: persistence,
-      api: IndonesiaJobApi(client),
-    )..restore();
-    return (store, CloudController(store, client));
+    final db = await LocalDatabase.open(prefs, persistence: persistence);
+    final store = JobStore(prefs, db);
+    final auth = AuthController(db, store);
+    return (store, auth);
   }
 
   @override
@@ -194,13 +65,13 @@ class _BootstrapState extends State<Bootstrap> {
       if (snapshot.hasData) {
         return LangkahKerjaApp(
           store: snapshot.data!.$1,
-          cloud: snapshot.data!.$2,
+          auth: snapshot.data!.$2,
         );
       }
       return MaterialApp(
         debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
         home: Scaffold(
-          backgroundColor: canvas,
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(32),
@@ -234,47 +105,69 @@ class _BootstrapState extends State<Bootstrap> {
 }
 
 class AppRoot extends StatefulWidget {
-  const AppRoot({super.key, required this.store, this.cloud});
+  const AppRoot({super.key, required this.store, required this.auth});
   final JobStore store;
-  final CloudController? cloud;
+  final AuthController auth;
+
   @override
   State<AppRoot> createState() => _AppRootState();
 }
 
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
-  bool started = false;
-  bool openingReminder = false;
-  String? previousUserId;
+  String? _activeUserId;
+  bool _openingReminder = false;
+  late bool _onboardingSeen;
 
-  void accountChanged() {
-    final current = widget.cloud?.user?.id;
-    final previous = previousUserId;
-    previousUserId = current;
-    if (previous == null || previous == current) return;
-    // Routes may hold private job/note snapshots even after the store is cleared.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
+  JobStore get store => widget.store;
+  AuthController get auth => widget.auth;
+
+  @override
+  void initState() {
+    super.initState();
+    _onboardingSeen = auth.db.hasSeenOnboarding;
+    WidgetsBinding.instance.addObserver(this);
+    auth.addListener(_authChanged);
+    ReminderService.instance.pendingOpen.addListener(_openPendingReminder);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _authChanged());
   }
 
-  void openPendingReminder() {
-    if (openingReminder || ReminderService.instance.pendingOpen.value == null) {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    auth.removeListener(_authChanged);
+    ReminderService.instance.pendingOpen.removeListener(_openPendingReminder);
+    super.dispose();
+  }
+
+  void _authChanged() {
+    final user = auth.user;
+    final changed = user?.id != _activeUserId;
+    _activeUserId = user?.id;
+    if (changed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+      });
+    }
+    if (user == null) return;
+    ReminderService.instance.reconcile(store.followUps).catchError((_) {});
+  }
+
+  void _openPendingReminder() {
+    if (_openingReminder ||
+        ReminderService.instance.pendingOpen.value == null) {
       return;
     }
-    openingReminder = true;
+    _openingReminder = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      openingReminder = false;
-      if (!mounted ||
-          !widget.store.onboardingComplete ||
-          widget.cloud?.locked == true) {
-        return;
-      }
+      _openingReminder = false;
+      if (!mounted || auth.user?.role != UserRole.seeker) return;
       final target = ReminderService.instance.pendingOpen.value;
       ReminderService.instance.pendingOpen.value = null;
       if (target == null) return;
-      final job = widget.store.applicationJobs[target.jobId];
-      if (job == null || !target.matches(widget.store.followUps)) {
+      final job = store.applicationJobs[target.jobId];
+      if (job == null || !target.matches(store.followUps)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Agenda ini sudah diubah atau dihapus.'),
@@ -284,86 +177,45 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
       }
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => JobDetail(job: job, store: widget.store),
+          builder: (_) => JobDetail(job: job, store: store),
         ),
       );
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void reconcileReminders() {
-    ReminderService.instance
-        .reconcile(widget.store.followUps)
-        .catchError((_) {});
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    previousUserId = widget.cloud?.user?.id;
-    widget.cloud?.addListener(accountChanged);
-    ReminderService.instance.pendingOpen.addListener(openPendingReminder);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    widget.cloud?.removeListener(accountChanged);
-    ReminderService.instance.pendingOpen.removeListener(openPendingReminder);
-    super.dispose();
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && widget.store.onboardingComplete) {
-      reconcileReminders();
-      widget.cloud?.sync();
-      if (!widget.store.demoMode &&
-          (widget.store.lastFetched == null ||
-              DateTime.now().difference(widget.store.lastFetched!).inMinutes >=
-                  30)) {
-        widget.store.load();
-      }
-    }
+    if (state != AppLifecycleState.resumed) return;
+    final user = auth.user;
+    if (user == null) return;
+    ReminderService.instance.reconcile(store.followUps).catchError((_) {});
+  }
+
+  Future<void> _finishOnboarding() async {
+    await auth.db.completeOnboarding();
+    if (mounted) setState(() => _onboardingSeen = true);
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([
-      widget.store,
-      if (widget.cloud != null) widget.cloud!,
-    ]),
+    listenable: Listenable.merge([auth, store]),
     builder: (context, _) {
-      if (!widget.store.onboardingComplete || widget.store.activeRole == null) {
-        return Onboarding(store: widget.store);
+      final user = auth.user;
+      if (user == null) {
+        if (!_onboardingSeen) {
+          return OnboardingScreen(onFinish: _finishOnboarding);
+        }
+        return LoginScreen(auth: auth);
       }
-      if (!started) {
-        started = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          reconcileReminders();
-          widget.cloud?.start();
-          if (!widget.store.demoMode) widget.store.load();
-        });
-      }
-      if (widget.cloud?.locked == true) {
-        return AccountPage(
-          store: widget.store,
-          cloud: widget.cloud,
-          locked: true,
-        );
-      }
-      openPendingReminder();
-      switch (widget.store.activeRole) {
-        case 'admin':
-          return AdminShell(store: widget.store, cloud: widget.cloud);
-
-        case 'employer':
-          return EmployerShell(store: widget.store, cloud: widget.cloud);
-
-        default:
-          return AppShell(store: widget.store, cloud: widget.cloud);
-      }
+      final key = ValueKey(user.id);
+      return switch (user.role) {
+        UserRole.seeker => SeekerShell(key: key, store: store, auth: auth),
+        UserRole.employer => EmployerShell(key: key, store: store, auth: auth),
+      };
     },
   );
 }
+
+/// Kept for reminder payload parsing tests and deep-link validation.
+ReminderTarget? parseReminder(String? value) => ReminderTarget.parse(value);

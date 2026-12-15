@@ -1,1427 +1,437 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
-import '../main.dart';
-import '../models/job.dart';
-import '../services/job_store.dart';
-import '../widgets/brand.dart';
-import '../widgets/career_banner.dart';
-import '../widgets/job_card.dart';
-import '../widgets/role_switcher.dart';
-import '../models/user_data.dart';
-import '../services/cloud.dart';
-import 'settings.dart';
-import 'career_guide.dart';
-import 'agenda.dart';
-import 'manual_application.dart';
-import 'career_journey.dart';
-import 'career_tools.dart';
 
-class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.store, this.cloud});
+import '../models/job.dart';
+import '../services/auth.dart';
+import '../services/job_store.dart';
+import '../theme.dart';
+import '../widgets/job_card.dart';
+import '../widgets/ui.dart';
+import 'agenda.dart';
+import 'applications_tab.dart';
+import 'career_guide.dart';
+import 'detail.dart';
+import 'lowongan_tab.dart';
+import 'profile_tab.dart';
+
+class SeekerShell extends StatefulWidget {
+  const SeekerShell({super.key, required this.store, required this.auth});
   final JobStore store;
-  final CloudController? cloud;
+  final AuthController auth;
+
   @override
-  State<AppShell> createState() => _AppShellState();
+  State<SeekerShell> createState() => _SeekerShellState();
 }
 
-class _AppShellState extends State<AppShell>
-    with SingleTickerProviderStateMixin {
-  int tab = 0, category = 0;
-  final scaffoldKey = GlobalKey<ScaffoldState>();
-  final search = TextEditingController();
-  final applicationSearch = TextEditingController();
-  late final menuAnimation = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 320),
-  );
-  String city = '', jobType = '';
-  int days = 0;
-  bool remote = false, matching = false, favorites = false, newest = true;
-  ApplicationStatus? status;
+class _SeekerShellState extends State<SeekerShell> {
+  int tab = 0;
+  final searchController = TextEditingController();
+  final applicationsKey = GlobalKey<ApplicationsTabState>();
+
   JobStore get store => widget.store;
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  void goToTab(int index) => setState(() => tab = index);
+
+  void searchJobs(String query) {
+    searchController.text = query.trim();
+    store.rememberSearch(query);
+    setState(() => tab = 1);
+  }
+
+  void openApplications({bool saved = false, ApplicationStatus? status}) {
+    setState(() => tab = 2);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final state = applicationsKey.currentState;
+      if (state == null) return;
+      if (saved) {
+        state.openSaved();
+      } else {
+        state.openStatus(status);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AppShellScaffold(
+    destinations: const [
+      ShellDestination(
+        label: 'Beranda',
+        icon: Icons.home_outlined,
+        selectedIcon: Icons.home_rounded,
+      ),
+      ShellDestination(
+        label: 'Lowongan',
+        icon: Icons.search_rounded,
+        selectedIcon: Icons.manage_search_rounded,
+      ),
+      ShellDestination(
+        label: 'Lamaran',
+        icon: Icons.assignment_outlined,
+        selectedIcon: Icons.assignment_rounded,
+      ),
+      ShellDestination(
+        label: 'Profil',
+        icon: Icons.person_outline_rounded,
+        selectedIcon: Icons.person_rounded,
+      ),
+    ],
+    selectedIndex: tab,
+    onSelect: goToTab,
+    body: IndexedStack(
+      index: tab,
+      children: [
+        HomeTab(
+          store: store,
+          onSearch: searchJobs,
+          onBrowseJobs: () => goToTab(1),
+          onOpenApplications: openApplications,
+          onOpenGuide: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => CareerGuide(store: store)),
+          ),
+        ),
+        LowonganTab(store: store, searchController: searchController),
+        ApplicationsTab(
+          key: applicationsKey,
+          store: store,
+          onBrowseJobs: () => goToTab(1),
+        ),
+        ProfileTab(store: store, auth: widget.auth),
+      ],
+    ),
+  );
+}
+
+class HomeTab extends StatefulWidget {
+  const HomeTab({
+    super.key,
+    required this.store,
+    required this.onSearch,
+    required this.onBrowseJobs,
+    required this.onOpenApplications,
+    required this.onOpenGuide,
+  });
+  final JobStore store;
+  final ValueChanged<String> onSearch;
+  final VoidCallback onBrowseJobs;
+  final void Function({bool saved, ApplicationStatus? status})
+  onOpenApplications;
+  final VoidCallback onOpenGuide;
+
+  @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  final search = TextEditingController();
+  JobStore get store => widget.store;
+
   @override
   void dispose() {
     search.dispose();
-    applicationSearch.dispose();
-    menuAnimation.dispose();
     super.dispose();
+  }
+
+  void _submitSearch() => widget.onSearch(search.text);
+
+  List<Job> get _latestJobs {
+    final list = List<Job>.from(store.jobs);
+    list.sort((a, b) {
+      if (a.createdAt == null && b.createdAt == null) return 0;
+      if (a.createdAt == null) return 1;
+      if (b.createdAt == null) return -1;
+      return b.createdAt!.compareTo(a.createdAt!);
+    });
+    return list.take(3).toList();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store,
-    builder: (context, _) => Scaffold(
-      key: scaffoldKey,
-      onDrawerChanged: (opened) {
-        if (opened) {
-          menuAnimation.forward();
-        } else {
-          menuAnimation.reverse();
-        }
-      },
-      drawer: navigationDrawer(),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
+    builder: (context, _) {
+      final displayName = store.name.trim().isEmpty
+          ? 'Sobat LangkahKerja'
+          : store.name.trim().split(' ').first;
+      final agenda = store.followUps.entries.toList()
+        ..sort((a, b) => a.value.compareTo(b.value));
+      final nextAgenda = agenda
+          .where((entry) => entry.value.isAfter(DateTime.now()))
+          .firstOrNull;
+      final overdueAgenda = agenda
+          .where((entry) => !entry.value.isAfter(DateTime.now()))
+          .firstOrNull;
+      final interviewCount = store.applications.values
+          .where((status) => status == ApplicationStatus.interview)
+          .length;
+      final latest = _latestJobs;
+      return RefreshIndicator(
+        onRefresh: () async => store.refreshJobs(),
+        child: ListView(
+          key: const PageStorageKey('beranda-tab'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 15, 22, 12),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Buka menu utama',
-                    onPressed: () => scaffoldKey.currentState?.openDrawer(),
-                    style: IconButton.styleFrom(
-                      backgroundColor: lavender.withValues(alpha: .8),
-                      fixedSize: const Size(40, 40),
-                    ),
-                    icon: AnimatedIcon(
-                      icon: AnimatedIcons.menu_close,
-                      progress: menuAnimation,
-                      color: plum,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Brand(),
-                  const Spacer(),
-                  RoleSwitcher(store: store),
-                ],
+            Text(
+              'Hai, $displayName.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: muted,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            if (store.storageError != null)
-              MaterialBanner(
-                content: Text(store.storageError!),
-                actions: [
-                  TextButton(
-                    onPressed: store.persist,
-                    child: const Text('Coba simpan'),
-                  ),
-                ],
+            const SizedBox(height: 4),
+            const Text(
+              'Mau melangkah\nke mana hari ini?',
+              style: TextStyle(
+                fontSize: 31,
+                height: 1.08,
+                letterSpacing: -1.4,
+                fontWeight: FontWeight.w800,
+                color: ink,
               ),
-            Expanded(
-              child: switch (tab) {
-                0 => home(),
-                1 => vacancies(),
-                2 => applications(),
-                _ => Preferences(store: store, cloud: widget.cloud),
-              },
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: bottomBar(),
-    ),
-  );
-
-  Widget navigationDrawer() {
-    var order = 0;
-    final width = MediaQuery.sizeOf(context).width;
-    return Drawer(
-      width: width < 360 ? width * .9 : 340,
-      backgroundColor: canvas,
-      child: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(22, 20, 14, 22),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [plum, Color(0xFF493451)],
-                ),
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(24),
+            const SizedBox(height: 16),
+            TextField(
+              key: const ValueKey('home-search'),
+              controller: search,
+              maxLength: 250,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _submitSearch(),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: 'Cari posisi atau perusahaan',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: IconButton(
+                  tooltip: 'Cari lowongan',
+                  onPressed: _submitSearch,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 20),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Ruang langkahmu',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Tutup menu',
-                        onPressed: () =>
-                            scaffoldKey.currentState?.closeDrawer(),
-                        icon: const Icon(Icons.close, color: Colors.white),
-                      ),
-                    ],
+            ),
+            const SizedBox(height: 14),
+            _NextStepCard(
+              store: store,
+              nextAgenda: nextAgenda,
+              overdueAgenda: overdueAgenda,
+              onBrowseJobs: widget.onBrowseJobs,
+              onOpenGuide: widget.onOpenGuide,
+              onOpenApplications: () => widget.onOpenApplications(),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: _SummaryTile(
+                    count: store.saved.length,
+                    label: 'Tersimpan',
+                    icon: Icons.bookmark_border_rounded,
+                    onTap: () => widget.onOpenApplications(saved: true),
                   ),
-                  Text(
-                    store.name.isEmpty
-                        ? 'Peluang dan bekal untuk langkah berikutnya.'
-                        : 'Hai, ${store.name} · siap melangkah?',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
-                      height: 1.5,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryTile(
+                    count: store.applications.length,
+                    label: 'Dilamar',
+                    icon: Icons.assignment_outlined,
+                    onTap: () => widget.onOpenApplications(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryTile(
+                    count: interviewCount,
+                    label: 'Interview',
+                    icon: Icons.forum_outlined,
+                    onTap: () => widget.onOpenApplications(
+                      status: ApplicationStatus.interview,
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            SectionHeader(
+              'Lowongan terbaru',
+              subtitle: 'Lowongan terbaru dari perusahaan di LangkahKerja.',
+              action: TextButton(
+                onPressed: widget.onBrowseJobs,
+                child: const Text('Lihat semua'),
               ),
             ),
-            Expanded(
-              child: ListView(
-                scrollCacheExtent: const ScrollCacheExtent.pixels(800),
-                padding: const EdgeInsets.fromLTRB(14, 18, 14, 64),
-                children: [
-                  _drawerHeading('PERAN & MODE'),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.business_center_rounded,
-                    title: 'Post Kerja (Employer)',
-                    subtitle: 'Beralih ke mode pasang lowongan',
-                    onTap: () => store.setActiveRole('employer'),
-                  ),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.swap_horiz_rounded,
-                    title: 'Menu Pilih Peran',
-                    subtitle: 'Kembali ke pilihan Employee / Employer',
-                    onTap: () => store.setActiveRole(null),
-                  ),
-                  const SizedBox(height: 12),
-                  _drawerHeading('JELAJAHI'),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.work_outline_rounded,
-                    title: 'Peluang',
-                    subtitle: 'Temukan lowongan yang sesuai',
-                    onTap: () => setState(() => tab = 1),
-                  ),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.person_outline_rounded,
-                    title: 'Profil & preferensi',
-                    subtitle: 'Akun, minat, dan privasi',
-                    onTap: () => setState(() => tab = 3),
-                  ),
-                  const SizedBox(height: 12),
-                  _drawerHeading('SIAPKAN BERKAS'),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.description_outlined,
-                    title: 'Buat CV',
-                    subtitle: 'Rangkai pengalaman dan keterampilan',
-                    onTap: () => _pushTool(ResumeBuilderPage(store: store)),
-                  ),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.mail_outline_rounded,
-                    title: 'Surat lamaran kerja',
-                    subtitle: 'Susun draf sesuai posisi tujuan',
-                    onTap: () =>
-                        _pushTool(CoverLetterBuilderPage(store: store)),
-                  ),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.portrait_outlined,
-                    title: 'Pasfoto 3×4',
-                    subtitle: 'Pratinjau crop dari foto pilihanmu',
-                    onTap: () => _pushTool(const Photo3x4Page()),
-                  ),
-                  const SizedBox(height: 12),
-                  _drawerHeading('DOKUMEN OPSIONAL'),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.shield_outlined,
-                    title: 'Upload identitas',
-                    subtitle: 'Hanya saat diminta kanal resmi',
-                    onTap: () => _pushTool(const IdentityUploadPage()),
-                  ),
-                  const SizedBox(height: 12),
-                  _drawerHeading('RUANG PRIBADI'),
-                  _drawerEntry(
-                    order: order++,
-                    icon: Icons.route_outlined,
-                    title: 'Perjalanan karier',
-                    subtitle: 'Agenda, progres, dan jejak lamaran',
-                    onTap: () => _pushTool(CareerJourney(store: store)),
-                  ),
-                ],
-              ),
-            ),
+            const SizedBox(height: 8),
+            if (latest.isEmpty)
+              EmptyState(
+                icon: Icons.work_outline_rounded,
+                title: 'Belum ada lowongan',
+                message: 'Buka halaman Lowongan untuk memuat daftar lowongan.',
+                actionLabel: 'Buka Lowongan',
+                onAction: widget.onBrowseJobs,
+              )
+            else
+              for (final job in latest)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: JobCard(job: job, store: store, compact: true),
+                ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerHeading(String label) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-    child: Text(
-      label,
-      style: const TextStyle(
-        color: muted,
-        fontSize: 9,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.3,
-      ),
-    ),
-  );
-
-  Widget _drawerEntry({
-    required int order,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) => AnimatedBuilder(
-    animation: menuAnimation,
-    builder: (context, child) {
-      final begin = (order * .07).clamp(0.0, .55).toDouble();
-      final progress = Interval(
-        begin,
-        1,
-        curve: Curves.easeOutCubic,
-      ).transform(menuAnimation.value);
-      return Opacity(
-        opacity: progress,
-        child: Transform.translate(
-          offset: Offset(16 * (1 - progress), 0),
-          child: child,
         ),
       );
     },
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 3),
-      child: ListTile(
-        dense: true,
-        visualDensity: const VisualDensity(vertical: -1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: lavender.withValues(alpha: .75),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Icon(icon, color: plum, size: 21),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: const TextStyle(fontSize: 9, color: muted),
-        ),
-        trailing: const Icon(Icons.chevron_right, size: 18, color: muted),
-        onTap: () {
-          scaffoldKey.currentState?.closeDrawer();
-          onTap();
-        },
-      ),
-    ),
   );
+}
 
-  void _pushTool(Widget page) =>
-      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+class _NextStepCard extends StatelessWidget {
+  const _NextStepCard({
+    required this.store,
+    required this.nextAgenda,
+    required this.overdueAgenda,
+    required this.onBrowseJobs,
+    required this.onOpenGuide,
+    required this.onOpenApplications,
+  });
+  final JobStore store;
+  final MapEntry<String, DateTime>? nextAgenda;
+  final MapEntry<String, DateTime>? overdueAgenda;
+  final VoidCallback onBrowseJobs;
+  final VoidCallback onOpenGuide;
+  final VoidCallback onOpenApplications;
 
-  Widget bottomBar() {
-    const labels = ['Beranda', 'Eksplorasi', 'Lamaran'];
-    const icons = [
-      Icons.home_outlined,
-      Icons.search_rounded,
-      Icons.assignment_outlined,
-    ];
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFFBFAFD).withValues(alpha: .96),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(23)),
-        border: Border.all(color: line),
-        boxShadow: [
-          BoxShadow(
-            color: plum.withValues(alpha: .04),
-            blurRadius: 16,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
-          child: Row(
-            children: List.generate(
-              labels.length,
-              (i) => Expanded(
-                child: Semantics(
-                  selected: tab == i,
-                  button: true,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => setState(() => tab = i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 68,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: tab == i ? lavender : Colors.transparent,
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Icon(
-                              tab == 0 && i == 0
-                                  ? Icons.home_rounded
-                                  : icons[i],
-                              size: 25,
-                              color: tab == i ? plum : muted,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            labels[i],
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: tab == i ? plum : muted,
-                              fontWeight: tab == i
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget headline(String text) => Text(
-    text,
-    style: const TextStyle(
-      fontSize: 44,
-      height: 1.01,
-      letterSpacing: -2.6,
-      fontWeight: FontWeight.w800,
-      color: ink,
-    ),
-  );
-
-  Widget home() => RefreshIndicator(
-    onRefresh: store.load,
-    child: ListView(
-      key: const PageStorageKey('home'),
-      padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
-      children: [
-        const SizedBox(height: 5),
-        headline('Kariermu,\nlangkahmu.'),
-        const SizedBox(height: 15),
-        CareerBanner(onTap: () => setState(() => tab = 1)),
-        const SizedBox(height: 13),
-        TextField(
-          key: const ValueKey('home-search'),
-          controller: search,
-          maxLength: 250,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (value) {
-            store.rememberSearch(value);
-            setState(() => tab = 1);
-          },
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: 'Posisi atau perusahaan',
-            prefixIcon: const Icon(Icons.search_rounded, color: ink, size: 22),
-            suffixIcon: IconButton(
-              tooltip: 'Cari lowongan',
-              onPressed: () => setState(() => tab = 1),
-              icon: const Icon(Icons.arrow_forward, size: 19),
-            ),
-          ),
-        ),
-        const SizedBox(height: 15),
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Pilihan untukmu',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.8,
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Lihat semua lowongan',
-              style: IconButton.styleFrom(backgroundColor: lavender),
-              onPressed: () => setState(() => tab = 1),
-              icon: const Icon(Icons.arrow_forward_rounded, size: 21),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ...jobsContent(store.jobs.take(3).toList()),
-        sourceNotice(),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            stat(
-              '${store.saved.length}',
-              'Tersimpan',
-              Icons.bookmark_border,
-              () => setState(() {
-                tab = 2;
-                favorites = true;
-              }),
-            ),
-            const SizedBox(width: 8),
-            stat(
-              '${store.applications.length}',
-              'Lamaran',
-              Icons.assignment_outlined,
-              () => setState(() {
-                tab = 2;
-                favorites = false;
-                status = null;
-              }),
-            ),
-            const SizedBox(width: 8),
-            stat(
-              '${store.applications.values.where((s) => s == ApplicationStatus.interview).length}',
-              'Interview',
-              Icons.forum_outlined,
-              () => setState(() {
-                tab = 2;
-                favorites = false;
-                status = ApplicationStatus.interview;
-              }),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Material(
-          color: lavender.withValues(alpha: .45),
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: showTips,
-            child: const Padding(
-              padding: EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  Icon(Icons.lightbulb_outline, color: plum),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bekal langkahmu',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Tips CV, portofolio, dan interview',
-                          style: TextStyle(color: muted, fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(Icons.arrow_forward, size: 20),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget stat(String count, String label, IconData icon, VoidCallback onTap) =>
-      Expanded(
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(17),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(17),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Column(
-                children: [
-                  Icon(icon, color: plum, size: 19),
-                  const SizedBox(height: 5),
-                  Text(
-                    count,
-                    style: const TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    label,
-                    style: const TextStyle(fontSize: 10, color: muted),
-                  ),
-                ],
-              ),
-            ),
-          ),
+  @override
+  Widget build(BuildContext context) {
+    String title;
+    String message;
+    String actionLabel;
+    VoidCallback action;
+    IconData icon;
+    final entry = nextAgenda ?? overdueAgenda;
+    final job = entry == null ? null : store.applicationJobs[entry.key];
+    if (entry != null && job != null) {
+      final overdue = !entry.value.isAfter(DateTime.now());
+      icon = overdue
+          ? Icons.notifications_active_outlined
+          : Icons.event_outlined;
+      title = overdue ? 'Agenda sudah lewat' : 'Agenda berikutnya';
+      message = '${job.title}\n${formatDateTime(context, entry.value)}';
+      actionLabel = 'Buka lamaran';
+      action = () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => JobDetail(job: job, store: store),
         ),
       );
-
-  Widget sourceNotice() => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
-    child: Text(
-      store.demoMode
-          ? 'Mode demo · Lowongan ilustrasi untuk presentasi.'
-          : 'Lowongan Indonesia dari sumber yang dicantumkan pada detail. Periksa status dan persyaratan pada situs aslinya.',
-      style: const TextStyle(color: muted, fontSize: 10, height: 1.6),
-    ),
-  );
-
-  List<Widget> jobsContent(List<Job> jobs, {bool compact = false}) => [
-    if (store.loading)
-      const Padding(
-        padding: EdgeInsets.all(20),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      ),
-    if (store.error != null)
-      Container(
-        padding: const EdgeInsets.all(15),
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: lavender,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(store.error!, style: const TextStyle(fontSize: 12)),
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed: store.loading ? null : store.load,
-                  child: const Text('Coba lagi'),
-                ),
-                TextButton(
-                  onPressed: store.loading ? null : store.useDemo,
-                  child: const Text('Gunakan demo'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    if (jobs.isEmpty && !store.loading && store.error == null)
-      empty(
-        'Belum ada yang cocok',
-        'Coba kata kunci lain atau ubah filter pencarian.',
-        Icons.search_off,
-      ),
-    ...jobs.map((j) => JobCard(job: j, store: store, compact: compact)),
-  ];
-
-  Widget searchTools() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Wrap(
-        spacing: 6,
-        children: [
-          TextButton.icon(
-            onPressed: () async {
-              final controller = TextEditingController(
-                text: search.text.trim().isEmpty
-                    ? 'Peluang ${['semua', 'desain', 'teknologi'][category]}'
-                    : search.text.trim().characters.length <= 60
-                    ? search.text.trim()
-                    : 'Pencarian baru',
-              );
-              final form = GlobalKey<FormState>();
-              final name = await showDialog<String>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Simpan pencarian'),
-                  content: Form(
-                    key: form,
-                    child: TextFormField(
-                      controller: controller,
-                      maxLength: 60,
-                      decoration: const InputDecoration(
-                        labelText: 'Nama pencarian',
-                      ),
-                      validator: (v) => v?.trim().isNotEmpty == true
-                          ? null
-                          : 'Isi nama pencarian.',
-                    ),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Batal'),
-                    ),
-                    FilledButton(
-                      onPressed: () {
-                        if (form.currentState!.validate()) {
-                          Navigator.pop(ctx, controller.text.trim());
-                        }
-                      },
-                      child: const Text('Simpan'),
-                    ),
-                  ],
-                ),
-              );
-              if (name == null) return;
-              try {
-                await store.saveSearch(
-                  SavedSearch(
-                    name: name,
-                    query: search.text,
-                    remote: remote,
-                    matching: matching,
-                    category: category,
-                    location: city,
-                    jobType: jobType,
-                    days: days,
-                  ),
-                );
-              } on FormatException catch (error) {
-                if (mounted) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(error.message)));
-                }
-                return;
-              }
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(store.storageError ?? 'Pencarian disimpan.'),
-                  ),
-                );
-              }
-            },
-            icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-            label: const Text(
-              'Simpan pencarian',
-              style: TextStyle(fontSize: 10),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              isScrollControlled: true,
-              builder: (ctx) => ListenableBuilder(
-                listenable: store,
-                builder: (ctx, _) => SafeArea(
-                  child: SizedBox(
-                    height: MediaQuery.sizeOf(ctx).height * .55,
-                    child: ListView(
-                      padding: const EdgeInsets.all(22),
-                      children: [
-                        const Text(
-                          'Pencarian tersimpan',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (store.savedSearches.isEmpty)
-                          const Text(
-                            'Simpan kombinasi kata kunci dan filter yang sering kamu gunakan.',
-                          ),
-                        for (final item in store.savedSearches)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              item.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${item.query.isEmpty ? 'Semua kata kunci' : item.query}${item.location.isEmpty ? '' : ' · ${item.location}'}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            trailing: IconButton(
-                              tooltip: 'Hapus pencarian ${item.name}',
-                              onPressed: () => store.removeSearch(item),
-                              icon: const Icon(Icons.close, size: 18),
-                            ),
-                            onTap: () {
-                              setState(() {
-                                search.text = item.query;
-                                remote = item.remote;
-                                matching = item.matching;
-                                category = item.category;
-                                city = item.location;
-                                jobType = item.jobType;
-                                days = item.days;
-                              });
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            icon: const Icon(Icons.manage_search, size: 16),
-            label: Text(
-              'Tersimpan (${store.savedSearches.length})',
-              style: const TextStyle(fontSize: 10),
-            ),
-          ),
-        ],
-      ),
-      if (search.text.isEmpty && store.recentSearches.isNotEmpty)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              const Icon(Icons.history, size: 16, color: muted),
-              const SizedBox(width: 8),
-              ...store.recentSearches
-                  .take(5)
-                  .map(
-                    (q) => Padding(
-                      padding: const EdgeInsets.only(right: 7),
-                      child: ActionChip(
-                        label: Text(q, style: const TextStyle(fontSize: 10)),
-                        onPressed: () => setState(() => search.text = q),
-                      ),
-                    ),
-                  ),
-            ],
-          ),
-        ),
-      const SizedBox(height: 8),
-    ],
-  );
-
-  List<Job> get filteredJobs {
-    final results = store
-        .search(
-          search.text,
-          remote: remote,
-          matching: matching,
-          city: city,
-          type: jobType,
-          days: days,
-        )
-        .where((j) {
-          final text = '${j.title} ${j.tags.join(' ')}'.toLowerCase();
-          return switch (category) {
-            1 => ['design', 'desain', 'ux', 'ui/'].any(text.contains),
-            2 => [
-              'developer',
-              'engineer',
-              'software',
-              'flutter',
-              'data',
-              'technology',
-              'it ',
-            ].any(text.contains),
-            _ => true,
-          };
-        })
-        .toList();
-    results.sort((a, b) {
-      if (a.createdAt == null) return b.createdAt == null ? 0 : 1;
-      if (b.createdAt == null) return -1;
-      return newest
-          ? b.createdAt!.compareTo(a.createdAt!)
-          : a.createdAt!.compareTo(b.createdAt!);
-    });
-    return results;
-  }
-
-  Widget vacancies() {
-    final results = filteredJobs;
-    return RefreshIndicator(
-      onRefresh: store.load,
-      child: ListView(
-        key: const PageStorageKey('explore'),
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
-        children: [
-          headline('Temukan\npeluangmu.'),
-          const SizedBox(height: 8),
-          const Text(
-            'Satu langkah lebih dekat ke tujuanmu.',
-            style: TextStyle(fontSize: 12, color: ink),
-          ),
-          const SizedBox(height: 17),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('explore-search'),
-                  controller: search,
-                  maxLength: 250,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: store.rememberSearch,
-                  decoration: InputDecoration(
-                    counterText: '',
-                    hintText: 'Cari posisi atau perusahaan',
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      size: 22,
-                      color: ink,
-                    ),
-                    suffixIcon: search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Hapus pencarian',
-                            onPressed: () => setState(search.clear),
-                            icon: const Icon(Icons.close, size: 18),
-                          ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Badge(
-                isLabelVisible:
-                    remote ||
-                    matching ||
-                    city.isNotEmpty ||
-                    jobType.isNotEmpty ||
-                    days != 0,
-                child: IconButton.filledTonal(
-                  tooltip: 'Filter lowongan',
-                  style: IconButton.styleFrom(
-                    backgroundColor: lavender,
-                    foregroundColor: plum,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    fixedSize: const Size(47, 49),
-                  ),
-                  onPressed: showFilters,
-                  icon: const Icon(Icons.tune_rounded),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          searchTools(),
-          Row(
-            children: List.generate(
-              3,
-              (i) => Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i == 2 ? 0 : 8),
-                  child: Semantics(
-                    selected: category == i,
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () => setState(() => category = i),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: category == i ? plum : Colors.white,
-                          border: Border.all(
-                            color: category == i ? plum : line,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Text(
-                          ['Semua', 'Desain', 'Teknologi'][i],
-                          style: TextStyle(
-                            color: category == i ? Colors.white : ink,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 13),
-          CareerBanner(
-            compact: true,
-            onTap: () => setState(() => remote = !remote),
-          ),
-          if (remote ||
-              matching ||
-              city.isNotEmpty ||
-              jobType.isNotEmpty ||
-              days != 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 9),
-              child: Wrap(
-                spacing: 7,
-                children: [
-                  if (city.isNotEmpty)
-                    InputChip(
-                      label: Text(city),
-                      onDeleted: () => setState(() => city = ''),
-                    ),
-                  if (jobType.isNotEmpty)
-                    InputChip(
-                      label: Text(jobType),
-                      onDeleted: () => setState(() => jobType = ''),
-                    ),
-                  if (days != 0)
-                    InputChip(
-                      label: Text('$days hari terakhir'),
-                      onDeleted: () => setState(() => days = 0),
-                    ),
-                  if (remote)
-                    InputChip(
-                      label: const Text(
-                        'Remote',
-                        style: TextStyle(fontSize: 10),
-                      ),
-                      onDeleted: () => setState(() => remote = false),
-                    ),
-                  if (matching)
-                    InputChip(
-                      label: const Text(
-                        'Sesuai preferensi',
-                        style: TextStyle(fontSize: 10),
-                      ),
-                      onDeleted: () => setState(() => matching = false),
-                    ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Lowongan terbaru',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.7,
-                  ),
-                ),
-              ),
-              PopupMenuButton<bool>(
-                tooltip: 'Urutkan lowongan',
-                initialValue: newest,
-                onSelected: (v) => setState(() => newest = v),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: true, child: Text('Terbaru')),
-                  PopupMenuItem(value: false, child: Text('Terlama')),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: [
-                      Text(
-                        newest ? 'Terbaru' : 'Terlama',
-                        style: const TextStyle(fontSize: 10),
-                      ),
-                      const SizedBox(width: 3),
-                      const Icon(Icons.south, size: 13),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 7),
-          ...jobsContent(results, compact: true),
-          const SizedBox(height: 12),
-          Text(
-            '${results.length} lowongan pada data dimuat',
-            style: const TextStyle(color: muted, fontSize: 10),
-          ),
-          sourceNotice(),
-          if (store.hasMore && !store.demoMode)
-            OutlinedButton(
-              onPressed: store.loading ? null : () => store.load(more: true),
-              child: const Text('Muat lebih banyak'),
-            ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: 'Muat ulang API',
-                onPressed: store.loading ? null : store.load,
-                icon: const Icon(Icons.refresh),
-              ),
-              Flexible(
-                child: TextButton(
-                  onPressed: store.loading
-                      ? null
-                      : store.demoMode
-                      ? store.load
-                      : store.useDemo,
-                  child: Text(
-                    store.demoMode
-                        ? 'Beralih ke lowongan API'
-                        : 'Coba mode demo',
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> showFilters() async {
-    var draftRemote = remote, draftMatching = matching;
-    var draftType = jobType, draftDays = days;
-    final cityController = TextEditingController(text: city);
-    final types =
-        store.jobs
-            .expand((j) => j.jobTypes)
-            .where((t) => t.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort();
-    if (draftType.isNotEmpty && !types.contains(draftType)) {
-      types.add(draftType);
+    } else if (store.applications.isEmpty) {
+      icon = Icons.travel_explore_rounded;
+      title = 'Langkah berikutnya';
+      message =
+          'Cari lowongan yang cocok, simpan yang menarik, lalu catat lamaranmu.';
+      actionLabel = 'Cari lowongan';
+      action = onBrowseJobs;
+    } else {
+      icon = Icons.checklist_rounded;
+      title = 'Langkah berikutnya';
+      message = 'Lihat progres persiapan atau perbarui catatan lamaranmu.';
+      actionLabel = 'Lihat progres persiapan';
+      action = onOpenGuide;
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: canvas,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, update) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              22,
-              0,
-              22,
-              MediaQuery.viewInsetsOf(ctx).bottom + 20,
-            ),
-            child: SizedBox(
-              height: MediaQuery.sizeOf(ctx).height * .68,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Peluang yang kamu cari',
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: cityController,
-                            maxLength: 150,
-                            decoration: const InputDecoration(
-                              counterText: '',
-                              labelText: 'Kota atau lokasi',
-                              hintText: 'Contoh: Jakarta',
-                              prefixIcon: Icon(Icons.location_on_outlined),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            initialValue: draftType,
-                            key: ValueKey('type-$draftType'),
-                            decoration: const InputDecoration(
-                              labelText: 'Tipe pekerjaan',
-                            ),
-                            items: [
-                              const DropdownMenuItem(
-                                value: '',
-                                child: Text('Semua tipe'),
-                              ),
-                              ...types.map(
-                                (t) => DropdownMenuItem(
-                                  value: t,
-                                  child: Text(
-                                    t,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            onChanged: (v) => update(() => draftType = v!),
-                          ),
-                          const SizedBox(height: 14),
-                          DropdownButtonFormField<int>(
-                            initialValue: draftDays,
-                            key: ValueKey('days-$draftDays'),
-                            decoration: const InputDecoration(
-                              labelText: 'Tanggal ditayangkan',
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 0,
-                                child: Text('Semua tanggal'),
-                              ),
-                              DropdownMenuItem(
-                                value: 1,
-                                child: Text('24 jam terakhir'),
-                              ),
-                              DropdownMenuItem(
-                                value: 7,
-                                child: Text('7 hari terakhir'),
-                              ),
-                              DropdownMenuItem(
-                                value: 30,
-                                child: Text('30 hari terakhir'),
-                              ),
-                            ],
-                            onChanged: (v) => update(() => draftDays = v!),
-                          ),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Kerja remote'),
-                            subtitle: const Text(
-                              'Tetap periksa ketentuan lokasi perusahaan.',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                            value: draftRemote,
-                            onChanged: (v) => update(() => draftRemote = v),
-                          ),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Sesuai preferensi'),
-                            subtitle: Text(
-                              store.skills.isEmpty && store.location.isEmpty
-                                  ? 'Atur minat dan lokasi di halaman Profil.'
-                                  : '${store.skills} · ${store.location.isEmpty ? 'Semua lokasi' : store.location}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            value: draftMatching,
-                            onChanged: (v) => update(() => draftMatching = v),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Filter bekerja pada data yang telah dimuat. Pencocokan kata kunci bukan penilaian kelayakan kerja. Filter tanggal mengecualikan lowongan tanpa tanggal sumber.',
-                            style: TextStyle(
-                              color: muted,
-                              fontSize: 11,
-                              height: 1.6,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      TextButton(
-                        onPressed: () => update(() {
-                          draftRemote = false;
-                          draftMatching = false;
-                          draftType = '';
-                          draftDays = 0;
-                          cityController.clear();
-                        }),
-                        child: const Text('Reset'),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () {
-                            setState(() {
-                              remote = draftRemote;
-                              matching = draftMatching;
-                              city = cityController.text.trim();
-                              jobType = draftType;
-                              days = draftDays;
-                            });
-                            Navigator.pop(ctx);
-                          },
-                          child: const Text('Tampilkan lowongan'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [plum, Color(0xFF1D5145)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: lime, size: 19),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            message,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              height: 1.5,
             ),
           ),
-        ),
+          const SizedBox(height: 10),
+          TextButton(
+            onPressed: action,
+            style: TextButton.styleFrom(
+              foregroundColor: lime,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(44, 40),
+            ),
+            child: Text(actionLabel),
+          ),
+        ],
       ),
     );
   }
+}
 
-  Widget applications() {
-    final jobs = (favorites ? store.saved.values : store.applicationJobs.values)
-        .where(
-          (j) =>
-              favorites ||
-              (store.applications.containsKey(j.id) &&
-                  (status == null || store.applications[j.id] == status)),
-        )
-        .where(
-          (j) => '${j.title} ${j.company} ${store.notes[j.id] ?? ''}'
-              .toLowerCase()
-              .contains(applicationSearch.text.toLowerCase().trim()),
-        )
-        .toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
-      children: [
-        headline('Setiap langkah\nberarti.'),
-        const SizedBox(height: 10),
-        const Text(
-          'Simpan peluang. Catat perjalananmu.',
-          style: TextStyle(fontSize: 12, color: muted),
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => ManualApplication(store: store),
-                ),
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Catat lowongan sendiri'),
-            ),
-            TextButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => AgendaPage(store: store),
-                ),
-              ),
-              icon: const Icon(Icons.event_note_outlined, size: 18),
-              label: const Text('Agenda'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: applicationSearch,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            hintText: 'Cari posisi, perusahaan, atau catatan',
-            prefixIcon: Icon(Icons.search),
-          ),
-        ),
-        const SizedBox(height: 16),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(
-              value: false,
-              label: Text('Lamaran saya'),
-              icon: Icon(Icons.assignment_outlined),
-            ),
-            ButtonSegment(
-              value: true,
-              label: Text('Favorit'),
-              icon: Icon(Icons.bookmark_outline),
-            ),
-          ],
-          selected: {favorites},
-          onSelectionChanged: (v) => setState(() => favorites = v.first),
-        ),
-        const SizedBox(height: 16),
-        if (!favorites)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 7),
-                  child: ChoiceChip(
-                    label: const Text('Semua'),
-                    selected: status == null,
-                    onSelected: (_) => setState(() => status = null),
-                  ),
-                ),
-                ...ApplicationStatus.values.map(
-                  (s) => Padding(
-                    padding: const EdgeInsets.only(right: 7),
-                    child: ChoiceChip(
-                      label: Text(s.label),
-                      selected: status == s,
-                      onSelected: (_) => setState(() => status = s),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        const SizedBox(height: 14),
-        if (jobs.isEmpty)
-          empty(
-            favorites
-                ? 'Simpan peluang pertamamu'
-                : 'Langkahmu dimulai di sini',
-            favorites
-                ? 'Tekan ikon bookmark pada lowongan yang menarik.'
-                : 'Buka detail lowongan lalu pilih status untuk mulai mencatat lamaran.',
-            favorites ? Icons.bookmarks_outlined : Icons.work_outline,
-          ),
-        ...jobs.map((j) => JobCard(job: j, store: store)),
-        if (!favorites)
-          const Padding(
-            padding: EdgeInsets.all(8),
-            child: Text(
-              'Status diperbarui sendiri oleh kamu. Membuka tautan lamaran tidak otomatis mengirim lamaran.',
-              style: TextStyle(fontSize: 11, color: muted, height: 1.6),
-            ),
-          ),
-      ],
-    );
-  }
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({
+    required this.count,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+  final int count;
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
 
-  Widget empty(String title, String text, IconData icon) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 14),
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+    onTap: onTap,
     child: Column(
       children: [
-        CircleAvatar(
-          radius: 36,
-          backgroundColor: lavender,
-          child: Icon(icon, size: 32, color: plum),
-        ),
-        const SizedBox(height: 18),
+        Icon(icon, size: 20, color: plum),
+        const SizedBox(height: 5),
         Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          '$count',
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 8),
         Text(
-          text,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: muted, fontSize: 12, height: 1.7),
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, color: muted),
         ),
       ],
     ),
-  );
-
-  void showTips() => Navigator.push(
-    context,
-    MaterialPageRoute<void>(builder: (_) => CareerGuide(store: store)),
   );
 }

@@ -1,44 +1,45 @@
 # LangkahKerja
 
-**Versi 1.1.0+2** · Flutter · SDG 8 · Benelovent
+**Versi 1.2.0** · Flutter · SDG 8 · Benelovent
 
-LangkahKerja membantu pencari kerja di Indonesia menemukan peluang dan mengelola proses melamar. Antarmuka memakai tema plum–lavender, font Manrope, dan aset lokal.
+LangkahKerja membantu pencari kerja menemukan peluang dan mengelola lamaran, serta membantu perusahaan memasang lowongan dan mencatat pelamar. Antarmuka memakai palet **Pine, Sage & Honey**, font Manrope, dan gaya komponen yang sama untuk kedua peran.
 
 ## Jalankan
-
-Gunakan Flutter **3.47.7**. Untuk menjalankan di Android, siapkan JDK 21 dan Android SDK platform 36.
 
 ```powershell
 flutter pub get
 flutter run -d chrome
-# Opsional: konfigurasi Supabase sesuai docs/BACKEND_SETUP.md, lalu:
-flutter run --dart-define-from-file=config/env.json
 ```
+
+Data akun dan data kerja tersimpan lokal di perangkat. Di Android/iOS penyimpanan memakai SQLite (`sqflite`) melalui lapisan persistensi; di web memakai penyimpanan lokal browser.
+
+## Akun
+
+Pengguna dapat mendaftar sebagai **Pencari Kerja** atau **Perusahaan** dari halaman Masuk. Dua akun demo juga tersedia:
+
+| Peran | Email | Kata sandi |
+|---|---|---|
+| Pencari Kerja | `pelamar@langkahkerja.id` | `demo1234` |
+| Perusahaan | `perusahaan@langkahkerja.id` | `demo1234` |
+
+Kata sandi akun disimpan dalam bentuk hash lokal. Tidak ada mode Admin dan tidak ada tombol ganti peran; ruang kerja ditentukan oleh akun yang sedang masuk.
 
 ## Fitur
 
-- Jelajahi lowongan, cari dan filter peluang, lalu simpan favorit atau pencarian.
-- Catat lamaran, status, catatan, riwayat, dan jadwal follow-up.
-- Gunakan menu hamburger untuk CV, surat lamaran, crop pasfoto 3:4, identitas opsional, dan Perjalanan karier.
-- Pelajari persiapan CV, portofolio, interview, dan keamanan lowongan.
-- Ekspor atau pulihkan data; sinkronisasi akun tersedia bila Supabase dikonfigurasi.
+- **Onboarding** 3 halaman yang menjelaskan alur, peran, dan fitur utama sebelum masuk.
+- **Pencari Kerja**: Beranda, Lowongan (cari, filter, urutkan, pencarian tersimpan), Detail lowongan (simpan, lamar langsung, ringkasan gaji vs UMP & fleksibilitas, generate surat lamaran, catatan, agenda, riwayat), Lamaran/Tersimpan, Profil (foto profil 1:1, data pelamar, riwayat pekerjaan, preferensi, CV PDF otomatis, surat lamaran PDF **khusus lowongan tersimpan + pencarian**, pasfoto 3×4 otomatis, **Progres persiapan otomatis**, data & privasi).
+- **Progres persiapan** tidak lagi memakai checklist manual atau artikel umum. Semua centang muncul otomatis dari aktivitas nyata di aplikasi: melengkapi profil, menambah foto, mengisi pengalaman, menyimpan lowongan, melamar, mengatur agenda, membuat CV PDF, dan membuat surat lamaran PDF.
+- **Perusahaan**: 10 lowongan dummy dari perusahaan demo **Ruang Digital**; Lowongan saya (pasang, ubah, pratinjau, hapus), Pelamar (tambah, cari, filter lowongan/status, ubah status, hapus), Profil perusahaan termasuk alamat untuk surat lamaran.
+- **Tanpa API lowongan luar**: semua lowongan berasal dari database lokal perusahaan di LangkahKerja. Tidak ada lagi Arbeitnow, Jobicy, Jobsuche, atau Data360.
+- Lowongan yang dipasang akun perusahaan muncul di daftar Lowongan pencari kerja. Pencari kerja dapat memilih **Di LangkahKerja** saat memasang lowongan, lalu akun pencari kerja mengirim lamaran langsung dari aplikasi; lamaran tercatat sebagai pelamar nyata (terhubung ke akun pengguna di database) dan status dari perusahaan tersinkron ke akun pelamar.
+- **Ringkasan lowongan**: fitur sederhana tanpa kalkulator yang menampilkan gaji bulanan, perbandingan dengan patokan UMP daerah, serta fleksibilitas kerja (Remote/Hybrid/Di kantor dan tipe pekerjaan).
+- **CV PDF otomatis** dari profil dengan format formal Times New Roman 12 pt. **Surat lamaran PDF** dibuat per lowongan lengkap dengan tanggal, nama & alamat perusahaan, posisi, dan tanda tangan. **Pasfoto 3×4** dihasilkan otomatis dari foto profil 1:1.
+- Akun demo saling terhubung: Alya Putri (akun Pencari Kerja) sudah melamar lowongan Senior Mobile Engineer (Flutter) milik Ruang Digital, sehingga data Pelamar di akun perusahaan benar-benar berasal dari akun pengguna di database.
+- Ekspor/pulihkan cadangan JSON, ekspor lamaran CSV, pengingat agenda lokal, dan bagikan lowongan.
 
-## Status backend dan data
+## Batas layanan
 
-Supabase client, migrasi, dan panduannya tersedia, tetapi belum dikonfigurasi atau diterapkan ke proyek. Tanpa konfigurasi, gunakan data demo yang sudah diberi label; data tersebut bukan lowongan aktif. Feed produksi memerlukan sumber lowongan berizin. Draf CV/surat hanya sementara, foto diproses di perangkat, dan berkas identitas tidak disimpan atau diunggah aplikasi.
-
-## Dokumen penting
-
-- [Setup backend, akun, dan sumber Indonesia](docs/BACKEND_SETUP.md)
-- [Gerbang rilis, signing, dan Play Console](docs/RELEASE.md)
-- [APK debug dan pengujian Android](docs/ANDROID_TESTING.md)
-- [Bukti dan batas validasi](docs/VALIDATION.md)
-- [Draf materi Play Store](docs/store/LISTING.md)
-- [Kebijakan privasi publik](docs/legal/privacy.html)
-- [Halaman penghapusan akun publik](docs/legal/delete-account.html)
-- [Aset foto/font dan prompt](assets/README.md)
-
-Lamaran dilakukan di situs sumber dan statusnya diperbarui oleh pengguna. LangkahKerja tidak mengirim CV otomatis atau menjamin verifikasi independen atas setiap lowongan.
+Melamar tetap dilakukan melalui tautan atau email resmi lowongan. Status lamaran dicatat sendiri oleh pencari kerja; daftar Pelamar perusahaan diisi manual dari lamaran yang masuk. Aplikasi tidak mengirim CV otomatis dan tidak menjamin verifikasi independen atas setiap lowongan.
 
 ## Pengujian
 
@@ -49,36 +50,18 @@ flutter test
 flutter build web --no-wasm-dry-run
 ```
 
-Pengujian SQL lokal memakai PostgreSQL/WASM dan tidak menyentuh proyek Supabase:
-
-```powershell
-npm install --prefix .tools/backend-tests @electric-sql/pglite@0.5.10
-node scripts/backend_test.mjs
-```
-
-Ini memeriksa pembatasan feed publik, isolasi data per akun, revisi konflik, kuota laporan, dan cascade penghapusan akun. Uji email OTP, perangkat Android/iOS, sinkronisasi dua perangkat, serta notifikasi native tetap harus dijalankan pada konfigurasi nyata sebelum rilis.
-
-## Mencoba alur lokal
-
-1. Selesaikan onboarding, buka Eksplorasi, dan pilih **Coba mode demo** atau **Gunakan demo** saat sumber belum terhubung.
-2. Cari posisi, coba kategori/filter, dan simpan pencarian.
-3. Buka detail, simpan favorit, pilih status, tulis catatan lalu **Simpan catatan**.
-4. Tambahkan agenda. Pada Android/iOS, aktifkan notifikasi jika diinginkan.
-5. Di Lamaran, pilih **Catat lowongan sendiri** untuk peluang dari luar aplikasi.
-6. Buka hamburger untuk Peluang, alat berkas karier, Perjalanan karier, atau Profil & preferensi.
-7. Ekspor cadangan, muat ulang aplikasi, dan periksa pemulihan data.
+Kit usability testing tersedia di [docs/USABILITY_TEST.md](docs/USABILITY_TEST.md).
 
 ## Struktur
 
 ```text
-lib/models/       Model lowongan, status, riwayat, pencarian tersimpan
-lib/services/     SQLite/prefs, API, cloud sync, ekspor, notifikasi
-lib/screens/      Beranda, peluang, lamaran, alat karier, akun, privasi
-lib/widgets/      Komponen tema bersama
-supabase/         Migrasi RLS dan Edge Functions (belum dideploy)
-docs/             Panduan rilis, backend, legal, dan listing
-scripts/          Validasi rilis, ikon, legal, dan tes SQL
-test/             Pengujian logika, keamanan, cloud mock, dan alur UI
+lib/models/       Akun, lowongan, status, riwayat, pencarian tersimpan
+lib/services/     Database lokal akun + cache lowongan, auth, API lowongan publik, ekspor, pengingat
+lib/screens/      Auth, ruang kerja Pencari Kerja, ruang kerja Perusahaan, detail, agenda, tools
+lib/widgets/      Tema bersama, shell adaptif, kartu, badge, empty state, job card
+lib/theme.dart    Palet Pine, Sage & Honey dan ThemeData
+test/             Pengujian auth, isolasi akun, alur UI, responsif, keamanan, dan data
+docs/             Panduan usability testing
 ```
 
 Lisensi aplikasi: [GPL-3.0](LICENSE). Lisensi Manrope: `assets/fonts/OFL-Manrope.txt`.

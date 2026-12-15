@@ -1,37 +1,40 @@
 import 'package:flutter/material.dart';
-import '../main.dart';
+
 import '../models/job.dart';
-import '../services/job_store.dart';
 import '../screens/detail.dart';
+import '../services/job_store.dart';
+import '../theme.dart';
+import 'ui.dart';
 
 class CompanyMark extends StatelessWidget {
   const CompanyMark(this.company, {super.key, this.size = 52});
   final String company;
   final double size;
+
   @override
   Widget build(BuildContext context) {
     final index = company.codeUnits.fold<int>(0, (a, b) => a + b) % 4;
-    const colors = [lavender, Color(0xFFFFDACE), Color(0xFFDDE7FF), lime];
+    const colors = [
+      lavender,
+      Color(0xFFFFE3C2),
+      Color(0xFFDDE7F5),
+      Color(0xFFE8F0C8),
+    ];
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors[index], colors[index].withValues(alpha: .65)],
-        ),
-        borderRadius: BorderRadius.circular(12),
+        color: colors[index],
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
         company.isEmpty ? '?' : company.substring(0, 1).toUpperCase(),
         style: TextStyle(
-          fontSize: size * .64,
+          fontSize: size * .42,
           height: 1,
           fontWeight: FontWeight.w800,
           color: plum,
-          letterSpacing: -2,
         ),
       ),
     );
@@ -44,17 +47,35 @@ class JobCard extends StatelessWidget {
     required this.job,
     required this.store,
     this.compact = false,
+    this.showSaved = true,
   });
   final Job job;
   final JobStore store;
   final bool compact;
+  final bool showSaved;
+
+  String _agendaText(BuildContext context, DateTime at) {
+    final local = at.toLocal();
+    final material = MaterialLocalizations.of(context);
+    return '${material.formatMediumDate(local)} · ${material.formatTimeOfDay(TimeOfDay.fromDateTime(local), alwaysUse24HourFormat: true)}';
+  }
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: compact ? 1 : 12),
-    child: Material(
-      color: Colors.white.withValues(alpha: .88),
+  Widget build(BuildContext context) {
+    final saved = store.saved.containsKey(job.id);
+    final status = store.applications[job.id];
+    final followUp = store.followUps[job.id];
+    final tags = <Widget>[
+      if (job.jobTypes.isNotEmpty) Pill(job.jobTypes.first),
+      ...job.tags.take(compact ? 1 : 2).map((tag) => Pill(tag, warm: false)),
+      if (job.demo) const StatusBadge('Contoh', tone: BadgeTone.honey),
+      if (status != null) StatusBadge(status.label),
+    ];
+    return Material(
+      color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(compact ? 14 : 20),
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -64,50 +85,27 @@ class JobCard extends StatelessWidget {
           ),
         ),
         child: Padding(
-          padding: EdgeInsets.all(compact ? 13 : 16),
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CompanyMark(job.company, size: compact ? 49 : 58),
-                  const SizedBox(width: 13),
+                  CompanyMark(job.company, size: compact ? 46 : 52),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (store.employerJobs.containsKey(job.id))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: lime,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: const Text(
-                                'Diposting Anda',
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w800,
-                                  color: plum,
-                                ),
-                              ),
-                            ),
-                          ),
                         Text(
                           job.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: compact ? 12 : 14,
+                          style: const TextStyle(
+                            fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            height: 1.35,
-                            letterSpacing: -.4,
+                            height: 1.3,
                             color: ink,
                           ),
                         ),
@@ -116,25 +114,25 @@ class JobCard extends StatelessWidget {
                           job.company,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: ink, fontSize: 11),
+                          style: const TextStyle(fontSize: 12, color: ink),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 5),
                         Row(
                           children: [
                             const Icon(
                               Icons.location_on_outlined,
-                              size: 13,
+                              size: 14,
                               color: muted,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 3),
                             Expanded(
                               child: Text(
                                 '${job.remote ? 'Remote · ' : ''}${job.location}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
+                                  fontSize: 11,
                                   color: muted,
-                                  fontSize: 10,
                                 ),
                               ),
                             ),
@@ -143,77 +141,105 @@ class JobCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      tooltip: store.saved.containsKey(job.id)
-                          ? 'Hapus favorit'
-                          : 'Simpan favorit',
-                      onPressed: () => store.toggleSave(job),
-                      icon: Icon(
-                        store.saved.containsKey(job.id)
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        size: 23,
-                        color: plum,
+                  if (showSaved)
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: saved
+                            ? 'Hapus dari tersimpan'
+                            : 'Simpan lowongan',
+                        onPressed: () => store.toggleSave(job),
+                        icon: Icon(
+                          saved
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          size: 23,
+                          color: saved ? plum : muted,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
-              if (!compact) ...[
+              if (tags.isNotEmpty) ...[
+                const SizedBox(height: 11),
+                Wrap(spacing: 6, runSpacing: 6, children: tags),
+              ],
+              if (!compact && job.salary != null) ...[
                 const SizedBox(height: 9),
                 Text(
-                  job.demo ? 'Data ilustrasi' : job.source,
-                  style: const TextStyle(fontSize: 10, color: muted),
+                  job.salary!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: plum,
+                  ),
                 ),
               ],
-              if (!compact || store.applications.containsKey(job.id)) ...[
-                const SizedBox(height: 13),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 6,
-                  children: [
-                    ...job.tags
-                        .take(2)
-                        .toList()
-                        .asMap()
-                        .entries
-                        .map((e) => Pill(e.value, warm: e.key == 0)),
-                    if (job.demo) const Pill('Demo'),
-                    if (store.applications[job.id] != null)
-                      Pill(store.applications[job.id]!.label, warm: true),
-                  ],
+              if (!compact && followUp != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: followUp.isBefore(DateTime.now())
+                        ? dangerSoft
+                        : lavender.withValues(alpha: .55),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.event_outlined,
+                        size: 15,
+                        color: followUp.isBefore(DateTime.now())
+                            ? dangerColor
+                            : plum,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Agenda: ${_agendaText(context, followUp)}${followUp.isBefore(DateTime.now()) ? ' · sudah lewat' : ''}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: followUp.isBefore(DateTime.now())
+                                ? dangerColor
+                                : plum,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ] else if (job.demo) ...[
-                const SizedBox(height: 6),
-                const Pill('Demo'),
               ],
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class Pill extends StatelessWidget {
   const Pill(this.text, {super.key, this.warm = false});
   final String text;
   final bool warm;
+
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: warm ? lime : lavender,
-      borderRadius: BorderRadius.circular(9),
+      color: warm ? lime.withValues(alpha: .55) : lavender,
+      borderRadius: BorderRadius.circular(8),
     ),
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: FontWeight.w600,
         color: ink,
       ),
