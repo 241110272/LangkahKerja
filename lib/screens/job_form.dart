@@ -17,6 +17,29 @@ class JobFormPage extends StatefulWidget {
 }
 
 class _JobFormPageState extends State<JobFormPage> {
+  late DateTime? deadline = widget.job?.deadline;
+  Future<void> pickDeadline() async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final date = await showDatePicker(
+      context: context,
+      firstDate: today,
+      lastDate: DateTime(today.year + 10, 12, 31),
+      initialDate:
+          deadline != null &&
+              !deadline!.isBefore(today) &&
+              deadline!.year <= today.year + 10
+          ? deadline
+          : today,
+      helpText: 'Batas akhir melamar',
+    );
+    if (date != null && mounted) {
+      setState(() {
+        deadline = date;
+        dirty = true;
+      });
+    }
+  }
+
   final formKey = GlobalKey<FormState>();
   late final title = TextEditingController(text: widget.job?.title ?? '');
   late final company = TextEditingController(
@@ -135,6 +158,7 @@ class _JobFormPageState extends State<JobFormPage> {
     final isRemote = selectedWorkplace == 'Remote';
     final label = selectedWorkplace == 'Hybrid' ? '$place (Hybrid)' : place;
     final newJob = Job(
+      deadline: deadline,
       id: existing?.id ?? 'job-${DateTime.now().microsecondsSinceEpoch}',
       title: title.text.trim(),
       company: company.text.trim(),
@@ -312,6 +336,28 @@ class _JobFormPageState extends State<JobFormPage> {
               ),
               const SizedBox(height: 24),
               const _FormSection('Detail pekerjaan'),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event_outlined),
+                title: const Text('Batas akhir melamar'),
+                subtitle: Text(
+                  deadline == null
+                      ? 'Tanpa batas tanggal'
+                      : '${MaterialLocalizations.of(context).formatFullDate(deadline!)} · 23.59 waktu lokal',
+                ),
+                onTap: pickDeadline,
+                trailing: deadline == null
+                    ? const Icon(Icons.chevron_right)
+                    : IconButton(
+                        tooltip: 'Hapus batas tanggal',
+                        onPressed: () => setState(() {
+                          dirty = true;
+                          deadline = null;
+                        }),
+                        icon: const Icon(Icons.close),
+                      ),
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: salary,
                 maxLength: 150,

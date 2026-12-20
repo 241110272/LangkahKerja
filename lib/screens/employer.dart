@@ -1,3 +1,4 @@
+import 'notifications.dart';
 import 'package:flutter/material.dart';
 
 import '../models/job.dart';
@@ -75,6 +76,7 @@ class _EmployerShellState extends State<EmployerShell> {
     selectedIndex: tab,
     onSelect: goToTab,
     actions: [
+      AlertButton(store: store),
       IconButton(
         tooltip: 'Forum Karier',
         onPressed: () => Navigator.push(
@@ -272,8 +274,16 @@ class _EmployerJobCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             StatusBadge(
-              job.demo ? 'Contoh' : 'Aktif',
-              tone: job.demo ? BadgeTone.honey : BadgeTone.success,
+              job.deadline != null
+                  ? job.deadlineText
+                  : job.demo
+                  ? 'Contoh'
+                  : 'Aktif',
+              tone: job.closed
+                  ? BadgeTone.danger
+                  : job.endingSoon || job.demo
+                  ? BadgeTone.honey
+                  : BadgeTone.success,
             ),
           ],
         ),

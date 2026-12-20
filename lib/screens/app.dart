@@ -1,3 +1,4 @@
+import 'notifications.dart';
 import 'package:flutter/material.dart';
 
 import '../models/job.dart';
@@ -90,6 +91,7 @@ class _SeekerShellState extends State<SeekerShell> {
     selectedIndex: tab,
     onSelect: goToTab,
     actions: [
+      AlertButton(store: store),
       IconButton(
         tooltip: 'Forum Karier',
         onPressed: () => Navigator.push(
@@ -158,7 +160,7 @@ class _HomeTabState extends State<HomeTab> {
   void _submitSearch() => widget.onSearch(search.text);
 
   List<Job> get _latestJobs {
-    final list = List<Job>.from(store.jobs);
+    final list = store.jobs.where((j) => !j.closed).toList();
     list.sort((a, b) {
       if (a.createdAt == null && b.createdAt == null) return 0;
       if (a.createdAt == null) return 1;

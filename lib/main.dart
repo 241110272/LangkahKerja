@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,6 +119,20 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   static const _forumHintKey = 'langkahkerja.forum_hint.v1';
 
   String? _activeUserId;
+  Timer? _midnight;
+  void _scheduleRefresh() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    _midnight = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      () {
+        if (!mounted) return;
+        if (auth.user != null) store.refreshJobs();
+        _scheduleRefresh();
+      },
+    );
+  }
+
   bool _openingReminder = false;
   late bool _onboardingSeen;
 
@@ -129,6 +144,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
     super.initState();
     _onboardingSeen = auth.db.hasSeenOnboarding;
     WidgetsBinding.instance.addObserver(this);
+    _scheduleRefresh();
     auth.addListener(_authChanged);
     ReminderService.instance.pendingOpen.addListener(_openPendingReminder);
     WidgetsBinding.instance.addPostFrameCallback((_) => _authChanged());
@@ -136,6 +152,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _midnight?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     auth.removeListener(_authChanged);
     ReminderService.instance.pendingOpen.removeListener(_openPendingReminder);
@@ -315,6 +332,8 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    _scheduleRefresh();
+    if (auth.user != null) store.refreshJobs();
     final user = auth.user;
     if (user == null) return;
     ReminderService.instance.reconcile(_reminderTargets()).catchError((_) {});

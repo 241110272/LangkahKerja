@@ -1,3 +1,4 @@
+import 'skills.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -93,6 +94,10 @@ class _JobDetailState extends State<JobDetail> {
   }
 
   Future<void> _apply() async {
+    if (job.closed) {
+      showSnack(context, "Lowongan ditutup.");
+      return;
+    }
     final email = job.validApplyEmail;
     bool opened = false;
     if (email != null) {
@@ -491,7 +496,15 @@ class _JobDetailState extends State<JobDetail> {
               text:
                   'Jaga keamanan saat melamar. Periksa identitas perusahaan lewat kanal resmi dan jangan pernah mengirim OTP, kata sandi, atau detail rekening kepada perekrut.',
             ),
+            if (job.deadline != null)
+              InfoNotice(
+                icon: Icons.event_outlined,
+                text:
+                    '${job.deadlineText} · ${material.formatFullDate(job.deadline!)} pukul 23.59',
+              ),
             if (!widget.preview) ...[
+              const SizedBox(height: 12),
+              SkillPanel(store: store, job: job),
               const SizedBox(height: 12),
               JobInsightCard(job: job),
               const SizedBox(height: 10),
@@ -600,14 +613,18 @@ class _JobDetailState extends State<JobDetail> {
               const SizedBox(height: 22),
               SectionHeader(
                 job.applyInApp ? 'Status lamaran' : 'Catat lamaran',
-                subtitle: job.applyInApp
+                subtitle: job.closed && !tracked
+                    ? 'Penerimaan lamaran sudah berakhir.'
+                    : job.applyInApp
                     ? (inAppApplied
                           ? 'Status diperbarui oleh perusahaan. Kamu tetap bisa menambah catatan dan agenda.'
                           : 'Kirim lamaran lewat tombol di bawah, lalu pantau statusnya di sini.')
                     : 'Kamu memperbarui status ini sendiri, bukan perusahaan.',
               ),
               const SizedBox(height: 12),
-              if (job.applyInApp)
+              if (job.closed && !tracked)
+                const SizedBox.shrink()
+              else if (job.applyInApp)
                 inAppApplied
                     ? AppCard(
                         padding: const EdgeInsets.all(14),
@@ -888,7 +905,12 @@ class _JobDetailState extends State<JobDetail> {
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-            child: widget.preview
+            child: job.closed && !widget.preview
+                ? const FilledButton(
+                    onPressed: null,
+                    child: Text('Lowongan ditutup'),
+                  )
+                : widget.preview
                 ? SizedBox(
                     width: double.infinity,
                     child: FilledButton(

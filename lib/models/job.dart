@@ -25,6 +25,7 @@ class Job {
     this.tags = const [],
     this.demo = false,
     this.createdAt,
+    this.deadline,
     this.jobTypes = const [],
     this.source = 'LangkahKerja',
     this.salary,
@@ -34,6 +35,32 @@ class Job {
   final String id, title, company, location, description, url;
   final bool remote, demo;
   final int? createdAt;
+  // Local calendar date, inclusive through the last day.
+  final DateTime? deadline;
+  int? daysLeft(DateTime now) {
+    final d = deadline;
+    if (d == null) return null;
+    return DateTime.utc(
+      d.year,
+      d.month,
+      d.day,
+    ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  }
+
+  int? get remaining => daysLeft(DateTime.now());
+  bool get closed => (remaining ?? 1) < 0;
+  bool get endingSoon => switch (remaining ?? -1) {
+    >= 0 && <= 3 => true,
+    _ => false,
+  };
+  String get deadlineText => switch (remaining) {
+    null => 'Tanpa batas tanggal',
+    < 0 => 'Ditutup',
+    0 => 'Terakhir hari ini',
+    1 => 'Berakhir besok',
+    final n => 'Tersisa $n hari',
+  };
+
   final List<String> tags;
   final List<String> jobTypes;
   final String source;
@@ -78,6 +105,7 @@ class Job {
               (json['salary'] as String).trim().isNotEmpty
           ? (json['salary'] as String).trim()
           : null,
+      deadline: DateTime.tryParse('${json['deadline']}'),
       demo: json['demo'] == true,
       createdAt:
           json['created_at'] is num &&
@@ -98,6 +126,8 @@ class Job {
     'tags': tags,
     'demo': demo,
     'created_at': createdAt,
+    if (deadline != null)
+      'deadline': deadline!.toIso8601String().split('T').first,
     'job_types': jobTypes,
     'source': source,
     'salary': salary,

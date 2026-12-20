@@ -254,7 +254,9 @@ class JobStore extends ChangeNotifier {
         continue;
       }
     }
-    jobs = merged.values.toList();
+    saved.updateAll((id, job) => merged[id] ?? job);
+    applicationJobs.updateAll((id, job) => merged[id] ?? job);
+    jobs = merged.values.where((j) => !j.closed).toList();
   }
 
   // ---------------------------------------------------------------------------
@@ -342,6 +344,19 @@ class JobStore extends ChangeNotifier {
   }) async {
     final user = currentUser;
     if (user == null || user.role != UserRole.seeker) return false;
+    final latest = database
+        .allEmployerJobEntries()
+        .map((e) => e['job'])
+        .whereType<Map>()
+        .where((j) => j['slug'] == job.id)
+        .firstOrNull;
+    if (job.closed ||
+        (latest != null &&
+            Job.fromJson(Map<String, dynamic>.from(latest)).closed)) {
+      storageError = 'Lowongan sudah ditutup.';
+      notifyListeners();
+      return false;
+    }
     final employerId = database.employerIdForJob(job.id);
     if (employerId == null) {
       storageError = 'Lowongan ini sudah tidak tersedia.';
@@ -834,7 +849,8 @@ class JobStore extends ChangeNotifier {
               1000;
     return jobs.where((job) {
       final text = job.searchableText;
-      return terms.every(text.contains) &&
+      return !job.closed &&
+          terms.every(text.contains) &&
           (!remote || job.remote) &&
           (city.isEmpty ||
               job.location.toLowerCase().contains(city.toLowerCase())) &&

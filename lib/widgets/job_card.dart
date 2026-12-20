@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/skill_match.dart';
 
 import '../models/job.dart';
 import '../screens/detail.dart';
@@ -65,7 +66,15 @@ class JobCard extends StatelessWidget {
     final saved = store.saved.containsKey(job.id);
     final status = store.applications[job.id];
     final followUp = store.followUps[job.id];
+    final match = SkillMatch(job, store.skills);
     final tags = <Widget>[
+      if (job.deadline != null)
+        StatusBadge(
+          job.deadlineText,
+          tone: job.closed ? BadgeTone.danger : BadgeTone.honey,
+        ),
+      if (match.score != null && store.skills.trim().isNotEmpty)
+        Pill(match.label),
       if (job.jobTypes.isNotEmpty) Pill(job.jobTypes.first),
       ...job.tags.take(compact ? 1 : 2).map((tag) => Pill(tag, warm: false)),
       if (job.demo) const StatusBadge('Contoh', tone: BadgeTone.honey),

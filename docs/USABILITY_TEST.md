@@ -68,4 +68,16 @@ Tetap gunakan 10 pernyataan SUS standar setelah seluruh tugas selesai, lalu band
 - Halaman baru memakai lebar konten maksimum; fitur pelamar dikelompokkan pada tab **Karier** (persiapan, tes minat, kartu kandidat), **Lowongan** (segmen Lowongan | Acara), dan **Lamaran** (penawaran, undangan, pesan); Profil tetap khusus data akun. Forum Karier diakses lewat ikon di pojok kanan atas header yang memiliki tooltip; pelamar melihat dialog pemberitahuan satu kali saat pertama membuka aplikasi (tersimpan di `langkahkerja.forum_hint.v1`).
 - Form baru memvalidasi input inline; aksi destruktif (hapus cerita, tarik undangan, batalkan acara/wawancara, tolak penawaran, hapus utas/balasan) memakai konfirmasi.
 - Uji otomatis baru: `test/features_test.dart` (skor minat, PDF, ICS, alur lintas akun tes → wawancara → pesan → penawaran, pencarian kandidat, acara/waitlist/check-in, forum, backup lintas peran, pembersihan data) dan `test/features_widget_test.dart` (pemberitahuan Forum Karier sekali untuk pelamar, navigasi fitur pelamar, detail pelamar perusahaan, serta 320 px + teks 2× untuk halaman baru).
-- Batas yang tetap berlaku: akun lintas peran bekerja pada perangkat/database lokal yang sama; tidak ada push lintas perangkat, tidak ada moderator forum, dan pengujian dengan peserta manusia nyata masih perlu dilakukan.
+- Batas yang tetap berlaku: akun lintas peran bekerja pada perangkat/database lokal yang sama; tidak ada push lintas perangkat, moderasi lokal tersedia mulai v1.4, dan pengujian dengan peserta manusia nyata masih perlu dilakukan.
+
+## Skenario uji v1.4
+
+Gunakan akun demo pelamar dan perusahaan bergantian di perangkat yang sama.
+
+1. Pasang dua lowongan dengan batas besok dan keahlian Flutter, Dart, Firebase. Isi profil pelamar dengan Flutter dan Dart. Pastikan skor 67%, tambahkan Firebase ke rencana belajar, centang latihan, lalu lengkapi profil untuk mencapai 100%.
+2. Simpan kedua lowongan, bandingkan dari tab Lamaran dan buka detail melalui tabel. Cek filter tenggat dan lonceng. Tandai semua dibaca kemudian masuk ulang untuk mengecek penyimpanan.
+3. Kirim lamaran dan ubah status dari akun perusahaan. Periksa notifikasi kedua peran, proporsi wawancara, pengingat dan grafik 7 serta 30 hari.
+4. Cari “spam” di Pusat bantuan. Laporkan utas atau balasan orang lain dan blokir penulis. Batalkan blokir lalu tinjau laporan lewat Forum Karier pada akun demo perusahaan. Sembunyikan dan pulihkan konten. Pastikan nama penulis anonim tetap tersembunyi.
+5. Periksa apakah posisi dengan tenggat hari ini hilang dari pencarian besok dan tidak dapat dilamar dari daftar tersimpan. Perpanjang tanggal sebagai perusahaan dan periksa kembali daftar.
+
+Tes otomatis khusus tersedia di `test/v14_test.dart`.

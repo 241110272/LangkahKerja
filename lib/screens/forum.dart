@@ -1,3 +1,4 @@
+import 'moderation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/feature_store.dart';
@@ -54,6 +55,20 @@ class _ForumPageState extends State<ForumPage> {
       return FeatureScaffold(
         title: 'Forum Karier',
         children: [
+          if (store.features.moderator)
+            OutlinedButton.icon(
+              onPressed: () =>
+                  pushFeature(context, ModerationPage(store: store)),
+              icon: const Icon(Icons.shield_outlined),
+              label: const Text('Moderasi forum'),
+            ),
+          if (store.features.blocked.isNotEmpty)
+            TextButton(
+              onPressed: store.features.unblockAll,
+              child: Text(
+                'Batalkan semua blokir (${store.features.blocked.length})',
+              ),
+            ),
           PageTitle(
             'Forum Karier',
             subtitle:
@@ -143,7 +158,7 @@ class _ForumPageState extends State<ForumPage> {
           const InfoNotice(
             icon: Icons.shield_outlined,
             text:
-                'Jaga kesantunan dan jangan bagikan data pribadi. Konten hanya dapat dikelola oleh penulisnya; tidak ada moderator khusus.',
+                'Jaga kesantunan dan jangan bagikan data pribadi. Laporkan pelanggaran lewat ikon bendera. Moderator lokal dapat menyembunyikan konten.',
           ),
         ],
       );
@@ -528,6 +543,7 @@ class _ForumThreadPageState extends State<ForumThreadPage> {
         appBar: AppBar(
           title: const Text('Diskusi'),
           actions: [
+            if (!mine) ReportButton(store: store, item: thread),
             IconButton(
               tooltip: followed ? 'Berhenti mengikuti' : 'Ikuti diskusi',
               onPressed: () => features.toggleFollowThread(widget.threadId),
@@ -800,6 +816,7 @@ class _ReplyCard extends StatelessWidget {
                   '${(reply['upvotes'] as List? ?? const []).length}',
                 ),
               ),
+              if (!mine) ReportButton(store: store, item: reply),
               if (canMarkBest)
                 TextButton(
                   onPressed: () async {

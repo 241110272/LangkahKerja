@@ -12,6 +12,8 @@ import 'local_database.dart';
 import 'pdf_documents.dart';
 import 'reminders.dart';
 
+part 'community.dart';
+
 /// Observable state for the v1.3 feature set.
 ///
 /// Semua data lintas akun disimpan di dokumen lokal yang sama sehingga akun
@@ -51,6 +53,10 @@ class FeatureStore extends ChangeNotifier {
       'threads',
       'talentCards',
       'followedThreads',
+      'learning',
+      'learned',
+      'blockedAuthors',
+      'seenAlerts',
     ]) {
       if (data[key] is! Map) data[key] = <String, dynamic>{};
     }
@@ -1722,6 +1728,7 @@ class FeatureStore extends ChangeNotifier {
     }
     final job = store.employerJobs[jobId];
     if (job == null) throw const FormatException('Lowongan tidak ditemukan.');
+    if (job.closed) throw const FormatException('Lowongan sudah ditutup.');
     if (message.trim().isEmpty) {
       throw const FormatException('Tulis pesan undangan.');
     }
@@ -2089,6 +2096,7 @@ class FeatureStore extends ChangeNotifier {
   }) {
     final q = query.trim().toLowerCase();
     final items = _list('forumThreads').where((t) {
+      if (!_visible(t)) return false;
       if (category.isNotEmpty && t['category'] != category) return false;
       if (q.isEmpty) return true;
       return '${t['title']} ${t['body']}'.toLowerCase().contains(q);
@@ -2104,7 +2112,7 @@ class FeatureStore extends ChangeNotifier {
   List<Map<String, dynamic>> repliesFor(String threadId) {
     final items = _list(
       'forumReplies',
-    ).where((r) => r['threadId'] == threadId).toList();
+    ).where((r) => r['threadId'] == threadId && _visible(r)).toList();
     items.sort(
       (a, b) => '${a['createdAt'] ?? ''}'.compareTo('${b['createdAt'] ?? ''}'),
     );
@@ -2332,6 +2340,10 @@ class FeatureStore extends ChangeNotifier {
       'practiceSessions',
       'interestResults',
       'followedThreads',
+      'learning',
+      'learned',
+      'blockedAuthors',
+      'seenAlerts',
       'talentCards',
     ]) {
       final value = _map(key)[uid];
@@ -2435,6 +2447,10 @@ class FeatureStore extends ChangeNotifier {
         'practiceSessions',
         'interestResults',
         'followedThreads',
+        'learning',
+        'learned',
+        'blockedAuthors',
+        'seenAlerts',
       ]) {
         final map = _map(key);
         map[uid] = (privateData[key] is List)

@@ -1,3 +1,4 @@
+import '../models/skill_match.dart';
 import 'package:flutter/material.dart';
 
 import '../models/job.dart';
@@ -24,13 +25,15 @@ class LowonganTab extends StatefulWidget {
 class _LowonganTabState extends State<LowonganTab> {
   String city = '', jobType = '';
   int days = 0;
-  bool remote = false, matching = false, newest = true;
+  bool remote = false, matching = false, soon = false;
+  String sort = 'Terbaru';
   bool _showEvents = false;
 
   JobStore get store => widget.store;
   bool get hasActiveFilters =>
       remote ||
       matching ||
+      soon ||
       city.isNotEmpty ||
       jobType.isNotEmpty ||
       days != 0 ||
@@ -45,11 +48,21 @@ class _LowonganTabState extends State<LowonganTab> {
       type: jobType,
       days: days,
     );
+    if (soon) list.removeWhere((j) => !j.endingSoon);
+    final scores = {
+      if (sort == 'Kecocokan')
+        for (final job in list)
+          job.id: SkillMatch(job, store.skills).score ?? -1,
+    };
     list.sort((a, b) {
+      if (scores.isNotEmpty) {
+        final c = scores[b.id]!.compareTo(scores[a.id]!);
+        if (c != 0) return c;
+      }
       if (a.createdAt == null && b.createdAt == null) return 0;
       if (a.createdAt == null) return 1;
       if (b.createdAt == null) return -1;
-      return newest
+      return sort != "Terlama"
           ? b.createdAt!.compareTo(a.createdAt!)
           : a.createdAt!.compareTo(b.createdAt!);
     });
@@ -64,6 +77,7 @@ class _LowonganTabState extends State<LowonganTab> {
       days = 0;
       remote = false;
       matching = false;
+      soon = false;
     });
   }
 
@@ -616,21 +630,33 @@ class _LowonganTabState extends State<LowonganTab> {
                             ),
                           ),
                         const SizedBox(height: 12),
+                        if (soon || store.jobs.any((j) => j.endingSoon))
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: FilterChip(
+                              label: const Text('Berakhir dalam 3 hari'),
+                              selected: soon,
+                              onSelected: (v) => setState(() => soon = v),
+                            ),
+                          ),
                         SectionHeader(
                           '${results.length} lowongan',
-                          action: PopupMenuButton<bool>(
+                          action: PopupMenuButton<String>(
                             tooltip: 'Urutkan lowongan',
-                            initialValue: newest,
-                            onSelected: (value) =>
-                                setState(() => newest = value),
+                            initialValue: sort,
+                            onSelected: (value) => setState(() => sort = value),
                             itemBuilder: (_) => const [
                               PopupMenuItem(
-                                value: true,
+                                value: 'Terbaru',
                                 child: Text('Terbaru'),
                               ),
                               PopupMenuItem(
-                                value: false,
+                                value: 'Terlama',
                                 child: Text('Terlama'),
+                              ),
+                              PopupMenuItem(
+                                value: 'Kecocokan',
+                                child: Text('Kecocokan keahlian'),
                               ),
                             ],
                             child: Padding(
@@ -642,7 +668,7 @@ class _LowonganTabState extends State<LowonganTab> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    newest ? 'Terbaru' : 'Terlama',
+                                    sort,
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,

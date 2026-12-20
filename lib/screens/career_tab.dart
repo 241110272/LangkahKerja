@@ -1,3 +1,4 @@
+import 'skills.dart';
 import 'package:flutter/material.dart';
 
 import '../services/job_store.dart';
@@ -80,6 +81,13 @@ class CareerTab extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
+                _CareerTile(
+                  icon: Icons.school_outlined,
+                  title: 'Rencana belajar',
+                  subtitle: 'Latihan dari keahlian yang kamu pilih',
+                  onTap: () => _open(context, LearningPage(store: store)),
+                ),
+                const Divider(indent: 16, endIndent: 16),
                 _CareerTile(
                   icon: Icons.record_voice_over_outlined,
                   title: 'Simulasi Wawancara',

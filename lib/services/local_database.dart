@@ -900,6 +900,10 @@ class LocalDatabase {
       'debriefs',
       'interestResults',
       'followedThreads',
+      'learning',
+      'learned',
+      'blockedAuthors',
+      'seenAlerts',
       'talentCards',
     ]) {
       final map = data[key];
@@ -961,6 +965,12 @@ class LocalDatabase {
                 !removedEventIds.contains('${r['eventId']}'),
           )
           .map((r) => Map<String, dynamic>.from(r))
+          .toList();
+    }
+    if (data['reports'] is List) {
+      data['reports'] = (data['reports'] as List)
+          .whereType<Map>()
+          .where((r) => r['by'] != userId)
           .toList();
     }
     final removedThreadIds = ((data['forumThreads'] as List?) ?? const [])

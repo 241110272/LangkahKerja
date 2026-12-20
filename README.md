@@ -1,6 +1,6 @@
 # LangkahKerja
 
-**Versi 1.3.0** · Flutter · SDG 8 · Benelovent
+**Versi 1.4.0** · Flutter · SDG 8 · Benelovent
 
 LangkahKerja membantu pencari kerja menemukan peluang dan mengelola lamaran, serta membantu perusahaan memasang lowongan dan mencatat pelamar. Antarmuka memakai palet **Pine, Sage & Honey**, font Manrope, dan gaya komponen yang sama untuk kedua peran.
 
@@ -37,7 +37,17 @@ Kata sandi akun disimpan dalam bentuk hash lokal. Tidak ada mode Admin dan tidak
 - Akun demo saling terhubung: Alya Putri (akun Pencari Kerja) sudah melamar lowongan Senior Mobile Engineer (Flutter) milik Ruang Digital, sehingga data Pelamar di akun perusahaan benar-benar berasal dari akun pengguna di database.
 - Ekspor/pulihkan cadangan JSON, ekspor lamaran CSV, pengingat agenda lokal, dan bagikan lowongan.
 
-## Fitur Baru v1.3
+## Fitur v1.4
+
+- **Kecocokan keahlian** di detail lowongan membandingkan tag unik dengan profil, mengabaikan kapitalisasi dan spasi berlebih. Urutkan berdasarkan kecocokan di tab Lowongan. Simpan latihan di Karier → Rencana belajar.
+- **Statistik** di Lamaran menampilkan distribusi status, persentase wawancara, aktivitas 7 atau 30 hari dan jadwal tindak lanjut.
+- **Notifikasi** di ikon lonceng merangkum aktivitas lokal kedua peran. Status baca disimpan per akun dan terpisah dari tanda baca chat.
+- **Bandingkan lowongan** di Lamaran → Tersimpan tersedia mulai dua posisi. Pilih maksimal tiga.
+- **Batas akhir melamar** di formulir perusahaan berlaku sampai akhir hari menurut kalender perangkat. Ada filter tiga hari terakhir dan pengingat di lonceng untuk posisi tersimpan.
+- **Pusat bantuan** dapat dicari melalui Profil pelamar atau Notifikasi kedua peran.
+- **Moderasi forum** mendukung laporan utas dan balasan, blokir penulis, tinjauan dan pemulihan. Untuk demonstrasi lokal hanya akun demo perusahaan Ruang Digital yang dapat meninjau laporan. Pisahkan peran ini dari akun demo sebelum penggunaan produksi.
+
+## Fitur v1.3
 
 Sembilan fitur berikut bekerja lokal untuk akun pada perangkat/database yang sama:
 
@@ -57,7 +67,7 @@ Skema database naik ke v6 dengan migrasi otomatis dari v3/v4/v5; backup schema v
 
 ## Batas layanan
 
-Melamar tetap dilakukan melalui tautan atau email resmi lowongan. Status lamaran dicatat sendiri oleh pencari kerja; daftar Pelamar perusahaan diisi manual dari lamaran yang masuk. Aplikasi tidak mengirim CV otomatis dan tidak menjamin verifikasi independen atas setiap lowongan.
+Lowongan internal menerima lamaran langsung di database lokal. Untuk lowongan eksternal, gunakan tautan atau email resmi dan catat status secara mandiri. Aplikasi tidak mengirim CV otomatis dan tidak menjamin verifikasi independen atas setiap lowongan.
 
 ## Pengujian
 

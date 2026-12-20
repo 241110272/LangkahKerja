@@ -1,3 +1,6 @@
+import 'statistics.dart';
+import 'compare_jobs.dart';
+import '../widgets/feature_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../models/job.dart';
@@ -115,6 +118,12 @@ class ApplicationsTabState extends State<ApplicationsTab> {
             spacing: 4,
             runSpacing: 4,
             children: [
+              TextButton.icon(
+                icon: const Icon(Icons.bar_chart_rounded),
+                onPressed: () =>
+                    pushFeature(context, StatisticsPage(store: store)),
+                label: const Text('Statistik'),
+              ),
               TextButton.icon(
                 key: const ValueKey('open-offers'),
                 onPressed: () => Navigator.push(
@@ -246,6 +255,13 @@ class ApplicationsTabState extends State<ApplicationsTab> {
               )
             else ...[
               SectionHeader('${savedJobs.length} lowongan tersimpan'),
+              if (savedJobs.length >= 2)
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      pushFeature(context, CompareJobs(store: store)),
+                  icon: const Icon(Icons.compare_arrows),
+                  label: const Text('Bandingkan lowongan'),
+                ),
               const SizedBox(height: 10),
               for (final job in savedJobs)
                 Padding(

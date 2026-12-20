@@ -434,7 +434,9 @@ class _InvitationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = '${invite['status']}';
-    final job = store.jobs.where((j) => j.id == invite['jobId']).firstOrNull;
+    final job = store.jobs
+        .where((j) => j.id == invite['jobId'] && !j.closed)
+        .firstOrNull;
     final applied = job != null && store.applications.containsKey(job.id);
     return AppCard(
       padding: const EdgeInsets.all(15),
@@ -506,30 +508,31 @@ class _InvitationCard extends StatelessWidget {
               const InfoNotice(
                 icon: Icons.check_circle_outline_rounded,
                 text: 'Kamu sudah melamar lowongan ini.',
-              )
-            else
+              ),
+            if (!applied)
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilledButton(
-                    key: ValueKey('invite-apply-${invite['id']}'),
-                    onPressed: () async {
-                      final sent = await showApplySheet(context, store, job);
-                      if (sent) {
-                        await store.features.markTalentInviteAccepted(
-                          '${invite['id']}',
-                        );
-                        if (context.mounted) {
-                          showSnack(
-                            context,
-                            'Lamaran terkirim dan undangan diterima.',
+                  if (job != null)
+                    FilledButton(
+                      key: ValueKey('invite-apply-${invite['id']}'),
+                      onPressed: () async {
+                        final sent = await showApplySheet(context, store, job);
+                        if (sent) {
+                          await store.features.markTalentInviteAccepted(
+                            '${invite['id']}',
                           );
+                          if (context.mounted) {
+                            showSnack(
+                              context,
+                              'Lamaran terkirim dan undangan diterima.',
+                            );
+                          }
                         }
-                      }
-                    },
-                    child: const Text('Lamar sekarang'),
-                  ),
+                      },
+                      child: const Text('Lamar sekarang'),
+                    ),
                   OutlinedButton(
                     onPressed: () async {
                       final ok = await confirmAction(
@@ -619,7 +622,7 @@ class _TalentSearchPageState extends State<TalentSearchPage> {
   );
 
   List<Widget> _buildSearch(List<Map<String, dynamic>> cards) {
-    if (store.employerJobs.isEmpty) {
+    if (!store.employerJobs.values.any((j) => !j.closed)) {
       return const [
         EmptyState(
           icon: Icons.work_outline_rounded,
@@ -944,7 +947,10 @@ class _InviteSheetState extends State<_InviteSheet> {
   @override
   void initState() {
     super.initState();
-    jobId = widget.store.employerJobs.keys.firstOrNull;
+    jobId = widget.store.employerJobs.values
+        .where((j) => !j.closed)
+        .firstOrNull
+        ?.id;
   }
 
   @override
@@ -983,7 +989,9 @@ class _InviteSheetState extends State<_InviteSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final jobs = widget.store.employerJobs.values.toList();
+    final jobs = widget.store.employerJobs.values
+        .where((j) => !j.closed)
+        .toList();
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,

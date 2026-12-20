@@ -1,3 +1,4 @@
+import 'help.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -431,6 +432,13 @@ class _ProfileTabState extends State<ProfileTab> {
                   title: 'Pasfoto 3×4',
                   subtitle: 'Otomatis dari foto profil 1:1',
                   onTap: () => _open(Photo3x4Page(store: store)),
+                ),
+                const Divider(indent: 16, endIndent: 16),
+                _ToolTile(
+                  icon: Icons.help_outline,
+                  title: 'Pusat bantuan',
+                  subtitle: 'Cari panduan dan pertanyaan umum',
+                  onTap: () => _open(const HelpPage()),
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 _ToolTile(
