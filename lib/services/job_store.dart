@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/account.dart';
 import '../models/job.dart';
+import '../models/skill_match.dart';
 import '../models/user_data.dart';
 import 'feature_store.dart';
 import 'local_database.dart';
@@ -73,8 +74,8 @@ class JobStore extends ChangeNotifier {
     _clearAccountFields();
     storageError = null;
     if (user != null) _loadAccount(user);
-    _rebuildJobs();
     features.switchUser(user);
+    _rebuildJobs();
     notifyListeners();
   }
 
@@ -256,7 +257,9 @@ class JobStore extends ChangeNotifier {
     }
     saved.updateAll((id, job) => merged[id] ?? job);
     applicationJobs.updateAll((id, job) => merged[id] ?? job);
-    jobs = merged.values.where((j) => !j.closed).toList();
+    jobs = merged.values
+        .where((j) => !j.closed && !features.jobHidden(j.id))
+        .toList();
   }
 
   // ---------------------------------------------------------------------------
@@ -350,6 +353,11 @@ class JobStore extends ChangeNotifier {
         .whereType<Map>()
         .where((j) => j['slug'] == job.id)
         .firstOrNull;
+    if (features.jobHidden(job.id)) {
+      storageError = 'Lowongan dinonaktifkan oleh moderator.';
+      notifyListeners();
+      return false;
+    }
     if (job.closed ||
         (latest != null &&
             Job.fromJson(Map<String, dynamic>.from(latest)).closed)) {
@@ -830,12 +838,6 @@ class JobStore extends ChangeNotifier {
     String type = '',
     int days = 0,
   }) {
-    final words = skills
-        .toLowerCase()
-        .split(',')
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty)
-        .toList();
     final terms = query
         .toLowerCase()
         .trim()
@@ -861,7 +863,8 @@ class JobStore extends ChangeNotifier {
           (cutoff == null ||
               (job.createdAt != null && job.createdAt! >= cutoff)) &&
           (!matching ||
-              ((words.isEmpty || words.any(text.contains)) &&
+              ((skills.trim().isEmpty ||
+                      SkillMatch(job, skills).matched.isNotEmpty) &&
                   (location.isEmpty ||
                       job.location.toLowerCase().contains(
                         location.toLowerCase(),

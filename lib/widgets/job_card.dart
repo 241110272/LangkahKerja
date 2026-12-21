@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/skill_match.dart';
 
 import '../models/job.dart';
+import '../services/feature_store.dart';
 import '../screens/detail.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
@@ -68,15 +69,21 @@ class JobCard extends StatelessWidget {
     final followUp = store.followUps[job.id];
     final match = SkillMatch(job, store.skills);
     final tags = <Widget>[
-      if (job.deadline != null)
+      if (store.features.jobHidden(job.id))
+        const StatusBadge('Dinonaktifkan', tone: BadgeTone.danger)
+      else if (job.deadline != null)
         StatusBadge(
           job.deadlineText,
           tone: job.closed ? BadgeTone.danger : BadgeTone.honey,
         ),
-      if (match.score != null && store.skills.trim().isNotEmpty)
+      if (status == null &&
+          (match.score ?? 0) > 0 &&
+          store.skills.trim().isNotEmpty)
         Pill(match.label),
       if (job.jobTypes.isNotEmpty) Pill(job.jobTypes.first),
-      ...job.tags.take(compact ? 1 : 2).map((tag) => Pill(tag, warm: false)),
+      ...match.unique
+          .take(compact ? 1 : 2)
+          .map((tag) => Pill(tag, warm: false)),
       if (job.demo) const StatusBadge('Contoh', tone: BadgeTone.honey),
       if (status != null) StatusBadge(status.label),
     ];
@@ -136,7 +143,7 @@ class JobCard extends StatelessWidget {
                             const SizedBox(width: 3),
                             Expanded(
                               child: Text(
-                                '${job.remote ? 'Remote · ' : ''}${job.location}',
+                                job.displayLocation,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -175,7 +182,7 @@ class JobCard extends StatelessWidget {
                 const SizedBox(height: 11),
                 Wrap(spacing: 6, runSpacing: 6, children: tags),
               ],
-              if (!compact && job.salary != null) ...[
+              if (job.salary != null) ...[
                 const SizedBox(height: 9),
                 Text(
                   job.salary!,

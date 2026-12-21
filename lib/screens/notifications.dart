@@ -78,6 +78,7 @@ List<ActivityAlert> activityAlerts(JobStore s) {
     for (final j in s.saved.values.where(
       (j) =>
           j.endingSoon &&
+          !f.jobHidden(j.id) &&
           (!s.applications.containsKey(j.id) ||
               s.applications[j.id] == ApplicationStatus.planned),
     )) {
@@ -93,11 +94,31 @@ List<ActivityAlert> activityAlerts(JobStore s) {
       final a = s.applicantRecordFor(j.id);
       if (a != null) chat('${a['id']}', '${j.company} · ${j.title}');
       final state = s.applications[j.id];
+      final follow = s.followUps[j.id];
+      if (follow != null &&
+          follow.isBefore(DateTime.now().add(const Duration(days: 1))) &&
+          ![
+            ApplicationStatus.accepted,
+            ApplicationStatus.rejected,
+          ].contains(state)) {
+        add(
+          'follow:${j.id}',
+          'Agenda',
+          follow.isBefore(DateTime.now())
+              ? 'Tindak lanjut terlewat'
+              : 'Tindak lanjut dalam 24 jam',
+          '${j.title} · ${j.company}',
+          JobDetail(store: s, job: j),
+          follow,
+        );
+      }
       if (state != null) {
         add(
           'status:${j.id}:${state.name}',
           'Lamaran',
-          state.label,
+          state == ApplicationStatus.interview
+              ? 'Tahap wawancara'
+              : state.label,
           '${j.title} · ${j.company}',
           JobDetail(store: s, job: j),
           s.timeline[j.id]?.firstOrNull?.at,
@@ -133,8 +154,8 @@ List<ActivityAlert> activityAlerts(JobStore s) {
       for (final r in f.reviewQueue.where((r) => r['state'] == 'pending')) {
         add(
           'report:${r['id']}',
-          'Forum',
-          'Laporan baru',
+          'Moderasi',
+          'Laporan ${r['kind']} baru',
           '${r['reason']}',
           ModerationPage(store: s),
           r['at'],
@@ -207,6 +228,7 @@ class AlertsPage extends StatefulWidget {
 
 class _AlertsPageState extends State<AlertsPage> {
   String filter = 'Semua';
+  bool unreadOnly = false;
   @override
   Widget build(BuildContext context) {
     final store = widget.store, f = store.features;
@@ -227,6 +249,11 @@ class _AlertsPageState extends State<AlertsPage> {
             Wrap(
               spacing: 6,
               children: [
+                FilterChip(
+                  selected: unreadOnly,
+                  label: const Text('Belum dibaca'),
+                  onSelected: (v) => setState(() => unreadOnly = v),
+                ),
                 for (final c in categories)
                   ChoiceChip(
                     label: Text(c),
@@ -255,10 +282,24 @@ class _AlertsPageState extends State<AlertsPage> {
                 title: 'Belum ada kabar',
                 message: 'Pesan dan aktivitas rekrutmen akan muncul di sini.',
               ),
+            if (unreadOnly &&
+                alerts.isNotEmpty &&
+                !unread.any((a) => active == 'Semua' || a.category == active))
+              const Text('Semua notifikasi dalam kategori ini sudah dibaca.'),
             for (final a in alerts.where(
-              (a) => active == 'Semua' || a.category == active,
+              (a) =>
+                  (!unreadOnly || !seen.contains(a.key)) &&
+                  (active == 'Semua' || a.category == active),
             )) ...[
               ListTile(
+                leading: Icon(switch (a.category) {
+                  'Pesan' => Icons.chat_bubble_outline,
+                  'Tenggat' => Icons.schedule,
+                  'Penawaran' => Icons.request_quote_outlined,
+                  'Wawancara' => Icons.date_range_outlined,
+                  'Moderasi' => Icons.flag_outlined,
+                  _ => Icons.work_outline,
+                }, color: plum),
                 tileColor: seen.contains(a.key) ? cardColor : lavender,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),

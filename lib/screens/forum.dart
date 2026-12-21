@@ -60,7 +60,7 @@ class _ForumPageState extends State<ForumPage> {
               onPressed: () =>
                   pushFeature(context, ModerationPage(store: store)),
               icon: const Icon(Icons.shield_outlined),
-              label: const Text('Moderasi forum'),
+              label: const Text('Tinjau laporan'),
             ),
           if (store.features.blocked.isNotEmpty)
             TextButton(

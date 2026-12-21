@@ -123,7 +123,17 @@ class AppHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
-    child: Row(children: [const Brand(), const Spacer(), ...actions]),
+    child: Row(
+      children: [
+        const Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(fit: BoxFit.scaleDown, child: Brand()),
+          ),
+        ),
+        ...actions,
+      ],
+    ),
   );
 }
 

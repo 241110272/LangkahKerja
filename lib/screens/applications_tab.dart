@@ -74,9 +74,11 @@ class ApplicationsTabState extends State<ApplicationsTab> {
       final hasApplications = store.applications.isNotEmpty;
       final matching = _applicationJobs;
       final savedJobs = store.saved.values.toList().reversed.toList();
-      final upcoming = store.followUps.values
-          .where((date) => date.isAfter(DateTime.now()))
-          .length;
+      final upcoming =
+          scheduledInterviews(store, DateTime.now()).length +
+          store.followUps.values
+              .where((date) => date.isAfter(DateTime.now()))
+              .length;
       return ListView(
         key: const PageStorageKey('lamaran-tab'),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -86,70 +88,72 @@ class ApplicationsTabState extends State<ApplicationsTab> {
             subtitle: 'Catat dan pantau proses lamaranmu di satu tempat.',
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
+          if (showApplications) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => ManualApplication(store: store),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 19),
+                    label: const Text('Catat lamaran'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
-                      builder: (_) => ManualApplication(store: store),
+                      builder: (_) => AgendaPage(store: store),
                     ),
                   ),
-                  icon: const Icon(Icons.add_rounded, size: 19),
-                  label: const Text('Catat lamaran'),
+                  icon: const Icon(Icons.event_note_outlined, size: 18),
+                  label: Text(upcoming > 0 ? 'Agenda ($upcoming)' : 'Agenda'),
                 ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => AgendaPage(store: store),
-                  ),
-                ),
-                icon: const Icon(Icons.event_note_outlined, size: 18),
-                label: Text(upcoming > 0 ? 'Agenda ($upcoming)' : 'Agenda'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [
-              TextButton.icon(
-                icon: const Icon(Icons.bar_chart_rounded),
-                onPressed: () =>
-                    pushFeature(context, StatisticsPage(store: store)),
-                label: const Text('Statistik'),
-              ),
-              TextButton.icon(
-                key: const ValueKey('open-offers'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => OffersPage(store: store),
-                  ),
-                ),
-                icon: const Icon(Icons.request_quote_outlined, size: 18),
-                label: const Text('Penawaran Kerja'),
-              ),
-              if (pendingInvites > 0)
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
                 TextButton.icon(
-                  key: const ValueKey('open-invites'),
+                  icon: const Icon(Icons.bar_chart_rounded),
+                  onPressed: () =>
+                      pushFeature(context, StatisticsPage(store: store)),
+                  label: const Text('Statistik'),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('open-offers'),
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute<void>(
-                      builder: (_) => TalentInvitationsPage(store: store),
+                      builder: (_) => OffersPage(store: store),
                     ),
                   ),
-                  icon: const Icon(Icons.mail_outline_rounded, size: 18),
-                  label: Text('Undangan Melamar ($pendingInvites)'),
+                  icon: const Icon(Icons.request_quote_outlined, size: 18),
+                  label: const Text('Penawaran Kerja'),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
+                if (pendingInvites > 0)
+                  TextButton.icon(
+                    key: const ValueKey('open-invites'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => TalentInvitationsPage(store: store),
+                      ),
+                    ),
+                    icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                    label: Text('Undangan Melamar ($pendingInvites)'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(
@@ -255,6 +259,13 @@ class ApplicationsTabState extends State<ApplicationsTab> {
               )
             else ...[
               SectionHeader('${savedJobs.length} lowongan tersimpan'),
+              if (savedJobs.length == 1)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    "Simpan satu posisi lagi untuk membandingkan keduanya.",
+                  ),
+                ),
               if (savedJobs.length >= 2)
                 OutlinedButton.icon(
                   onPressed: () =>

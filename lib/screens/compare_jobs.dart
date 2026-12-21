@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/job.dart';
 import '../services/job_store.dart';
+import '../services/feature_store.dart';
 import '../models/skill_match.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
@@ -42,7 +43,9 @@ class _CompareJobsState extends State<CompareJobs> {
         'Kecocokan': (j) => store.skills.trim().isEmpty
             ? 'Isi keahlian di Profil'
             : SkillMatch(j, store.skills).label,
-        'Batas lamaran': (j) => j.deadline == null
+        'Batas lamaran': (j) => store.features.jobHidden(j.id)
+            ? 'Dinonaktifkan'
+            : j.deadline == null
             ? j.deadlineText
             : '${format.formatMediumDate(j.deadline!)} · ${j.deadlineText}',
       };

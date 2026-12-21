@@ -5,7 +5,7 @@ enum ApplicationStatus {
   planned('Akan dilamar'),
   applied('Sudah dilamar'),
   assessment('Tes Seleksi'),
-  interview('Interview'),
+  interview('Wawancara'),
   accepted('Diterima'),
   rejected('Ditolak');
 
@@ -134,6 +134,13 @@ class Job {
     if (applyEmail != null) 'apply_email': applyEmail,
     if (applyInApp) 'apply_in_app': true,
   };
+
+  String get displayLocation {
+    final place = location.trim();
+    if (!remote) return place.isEmpty ? 'Lokasi belum dicantumkan' : place;
+    if (place.isEmpty || place.toLowerCase() == 'remote') return 'Remote';
+    return place.toLowerCase().contains('remote') ? place : 'Remote · $place';
+  }
 
   String get plainDescription => html.parseFragment(description).text ?? '';
   String get searchableText =>

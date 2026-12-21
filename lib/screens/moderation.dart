@@ -88,12 +88,11 @@ class ModerationPage extends StatelessWidget {
       builder: (context, _) {
         final queue = f.reviewQueue;
         return FeatureScaffold(
-          title: 'Moderasi forum',
+          title: 'Tinjau laporan',
           children: [
             SectionHeader(
               '${queue.where((r) => r['state'] == 'pending').length} laporan menunggu',
-              subtitle:
-                  'Konten yang disembunyikan hilang dari forum untuk semua akun di perangkat ini.',
+              subtitle: 'Tinjau laporan forum dan lowongan pada perangkat ini.',
             ),
             if (queue.isEmpty) const Text('Belum ada laporan.'),
             for (final r in queue) ...[
@@ -103,7 +102,7 @@ class ModerationPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${r['reason']} · ${switch (r['state']) {
+                      '${r['kind']} · ${r['reason']} · ${switch (r['state']) {
                         'hidden' => 'Disembunyikan',
                         'approved' => 'Diizinkan',
                         _ => 'Menunggu',

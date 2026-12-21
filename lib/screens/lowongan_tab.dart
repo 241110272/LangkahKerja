@@ -19,18 +19,41 @@ class LowonganTab extends StatefulWidget {
   final TextEditingController searchController;
 
   @override
-  State<LowonganTab> createState() => _LowonganTabState();
+  State<LowonganTab> createState() => LowonganTabState();
 }
 
-class _LowonganTabState extends State<LowonganTab> {
+class LowonganTabState extends State<LowonganTab> {
+  final _scroll = ScrollController();
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void showJobs(String query, {bool recommended = false}) {
+    _clearAll();
+    widget.searchController.text = query;
+    setState(() {
+      _showEvents = false;
+      suggested = recommended;
+      sort = recommended ? 'Kecocokan' : 'Terbaru';
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+    });
+  }
+
+  void showEvents() => setState(() => _showEvents = true);
+
   String city = '', jobType = '';
   int days = 0;
   bool remote = false, matching = false, soon = false;
   String sort = 'Terbaru';
-  bool _showEvents = false;
+  bool _showEvents = false, suggested = false;
 
   JobStore get store => widget.store;
   bool get hasActiveFilters =>
+      suggested ||
       remote ||
       matching ||
       soon ||
@@ -48,6 +71,13 @@ class _LowonganTabState extends State<LowonganTab> {
       type: jobType,
       days: days,
     );
+    if (suggested) {
+      list.removeWhere(
+        (j) =>
+            store.applications.containsKey(j.id) ||
+            SkillMatch(j, store.skills).matched.isEmpty,
+      );
+    }
     if (soon) list.removeWhere((j) => !j.endingSoon);
     final scores = {
       if (sort == 'Kecocokan')
@@ -55,6 +85,10 @@ class _LowonganTabState extends State<LowonganTab> {
           job.id: SkillMatch(job, store.skills).score ?? -1,
     };
     list.sort((a, b) {
+      if (sort == 'Tenggat') {
+        final c = (a.remaining ?? 9999999).compareTo(b.remaining ?? 9999999);
+        if (c != 0) return c;
+      }
       if (scores.isNotEmpty) {
         final c = scores[b.id]!.compareTo(scores[a.id]!);
         if (c != 0) return c;
@@ -78,6 +112,8 @@ class _LowonganTabState extends State<LowonganTab> {
       remote = false;
       matching = false;
       soon = false;
+      suggested = false;
+      sort = 'Terbaru';
     });
   }
 
@@ -120,10 +156,35 @@ class _LowonganTabState extends State<LowonganTab> {
       ),
     );
     if (name == null || !mounted) return;
+    if (store.savedSearches.any((s) => s.name == name)) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Perbarui pencarian?'),
+          content: Text(
+            'Nama “$name” sudah dipakai. Ganti kata kunci dan filter sebelumnya?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Perbarui'),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
     try {
       await store.saveSearch(
         SavedSearch(
           name: name,
+          soon: soon,
+          suggested: suggested,
+          sort: sort,
           query: widget.searchController.text,
           remote: remote,
           matching: matching,
@@ -144,6 +205,9 @@ class _LowonganTabState extends State<LowonganTab> {
     widget.searchController.text = item.query;
     setState(() {
       remote = item.remote;
+      soon = item.soon;
+      suggested = item.suggested;
+      sort = item.sort;
       matching = item.matching;
       city = item.location;
       jobType = item.jobType;
@@ -240,14 +304,20 @@ class _LowonganTabState extends State<LowonganTab> {
       if (item.location.isNotEmpty) item.location,
       if (item.jobType.isNotEmpty) item.jobType,
       if (item.remote) 'Remote',
-      if (item.matching) 'Sesuai minat',
+      if (item.suggested) 'Rekomendasi',
+      if (item.soon) 'Berakhir dalam 3 hari',
+      if (item.sort != 'Terbaru') item.sort,
+      if (item.matching) 'Sesuai profil',
       if (item.days != 0) '${item.days} hari terakhir',
     ];
     return parts.isEmpty ? 'Semua lowongan' : parts.join(' · ');
   }
 
   Future<void> _showFilters() async {
-    var draftRemote = remote, draftMatching = matching;
+    var draftRemote = remote,
+        draftMatching = matching,
+        draftSoon = soon,
+        draftSuggested = suggested;
     var draftType = jobType, draftDays = days;
     final cityController = TextEditingController(text: city);
     final types =
@@ -366,12 +436,12 @@ class _LowonganTabState extends State<LowonganTab> {
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text(
-                            'Sesuai minat dan lokasi saya',
+                            'Sesuai keahlian dan lokasi saya',
                             style: TextStyle(fontSize: 14),
                           ),
                           subtitle: Text(
                             store.skills.isEmpty && store.location.isEmpty
-                                ? 'Atur minat dan lokasi di Profil terlebih dahulu.'
+                                ? 'Isi keahlian atau lokasi di Profil terlebih dahulu.'
                                 : [
                                     if (store.skills.isNotEmpty) store.skills,
                                     if (store.location.isNotEmpty)
@@ -380,8 +450,21 @@ class _LowonganTabState extends State<LowonganTab> {
                             style: const TextStyle(fontSize: 12),
                           ),
                           value: draftMatching,
-                          onChanged: (value) =>
-                              update(() => draftMatching = value),
+                          onChanged:
+                              store.skills.trim().isEmpty &&
+                                  store.location.trim().isEmpty &&
+                                  !draftMatching
+                              ? null
+                              : (value) => update(() => draftMatching = value),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Berakhir dalam 3 hari'),
+                          subtitle: const Text(
+                            'Termasuk yang ditutup hari ini.',
+                          ),
+                          value: draftSoon,
+                          onChanged: (v) => update(() => draftSoon = v),
                         ),
                         const SizedBox(height: 8),
                       ],
@@ -395,6 +478,8 @@ class _LowonganTabState extends State<LowonganTab> {
                       onPressed: () => update(() {
                         draftRemote = false;
                         draftMatching = false;
+                        draftSoon = false;
+                        draftSuggested = false;
                         draftType = '';
                         draftDays = 0;
                         cityController.clear();
@@ -408,6 +493,8 @@ class _LowonganTabState extends State<LowonganTab> {
                           setState(() {
                             remote = draftRemote;
                             matching = draftMatching;
+                            soon = draftSoon;
+                            suggested = draftSuggested;
                             city = cityController.text.trim();
                             jobType = draftType;
                             days = draftDays;
@@ -433,7 +520,9 @@ class _LowonganTabState extends State<LowonganTab> {
     builder: (context, _) {
       final results = _results;
       final activeFilterCount = [
+        if (suggested) 1,
         if (remote) 1,
+        if (soon) 1,
         if (matching) 1,
         if (city.isNotEmpty) 1,
         if (jobType.isNotEmpty) 1,
@@ -459,16 +548,12 @@ class _LowonganTabState extends State<LowonganTab> {
                 : RefreshIndicator(
                     onRefresh: () async => store.refreshJobs(),
                     child: ListView(
+                      controller: _scroll,
                       key: const PageStorageKey('lowongan-tab'),
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                       children: [
-                        const PageTitle(
-                          'Lowongan',
-                          subtitle:
-                              'Temukan pekerjaan yang sesuai dengan langkahmu.',
-                        ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
@@ -528,7 +613,7 @@ class _LowonganTabState extends State<LowonganTab> {
                           runSpacing: 2,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (hasActiveFilters)
+                            if (hasActiveFilters || sort != 'Terbaru')
                               TextButton.icon(
                                 onPressed: _saveSearch,
                                 icon: const Icon(
@@ -537,16 +622,17 @@ class _LowonganTabState extends State<LowonganTab> {
                                 ),
                                 label: const Text('Simpan pencarian'),
                               ),
-                            TextButton.icon(
-                              onPressed: _showSavedSearches,
-                              icon: const Icon(
-                                Icons.manage_search_rounded,
-                                size: 18,
+                            if (store.savedSearches.isNotEmpty)
+                              TextButton.icon(
+                                onPressed: _showSavedSearches,
+                                icon: const Icon(
+                                  Icons.manage_search_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  'Pencarian tersimpan (${store.savedSearches.length})',
+                                ),
                               ),
-                              label: Text(
-                                'Pencarian tersimpan (${store.savedSearches.length})',
-                              ),
-                            ),
                           ],
                         ),
                         if (widget.searchController.text.isEmpty &&
@@ -610,9 +696,15 @@ class _LowonganTabState extends State<LowonganTab> {
                                     onDeleted: () =>
                                         setState(() => remote = false),
                                   ),
+                                if (suggested)
+                                  InputChip(
+                                    label: const Text('Sesuai keahlianmu'),
+                                    onDeleted: () =>
+                                        setState(() => suggested = false),
+                                  ),
                                 if (matching)
                                   InputChip(
-                                    label: const Text('Sesuai minat'),
+                                    label: const Text('Sesuai profil'),
                                     onDeleted: () =>
                                         setState(() => matching = false),
                                   ),
@@ -646,6 +738,10 @@ class _LowonganTabState extends State<LowonganTab> {
                             initialValue: sort,
                             onSelected: (value) => setState(() => sort = value),
                             itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'Tenggat',
+                                child: Text('Tenggat terdekat'),
+                              ),
                               PopupMenuItem(
                                 value: 'Terbaru',
                                 child: Text('Terbaru'),

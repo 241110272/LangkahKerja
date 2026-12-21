@@ -12,6 +12,16 @@ String formatDateTime(BuildContext context, DateTime value) {
   return '${local.formatMediumDate(date)} · ${local.formatTimeOfDay(TimeOfDay.fromDateTime(date), alwaysUse24HourFormat: true)}';
 }
 
+List<Map<String, dynamic>> scheduledInterviews(JobStore store, DateTime now) =>
+    store.features.interviews.where((i) {
+      final date = DateTime.tryParse('${i['chosenStart']}');
+      return i['status'] == 'confirmed' && date != null && date.isAfter(now);
+    }).toList()..sort(
+      (a, b) => DateTime.parse(
+        a['chosenStart'],
+      ).compareTo(DateTime.parse(b['chosenStart'])),
+    );
+
 class AgendaPage extends StatelessWidget {
   const AgendaPage({super.key, required this.store});
   final JobStore store;
@@ -21,17 +31,7 @@ class AgendaPage extends StatelessWidget {
     listenable: Listenable.merge([store, store.features]),
     builder: (context, _) {
       final now = DateTime.now();
-      final interviews =
-          store.features.interviews
-              .where(
-                (i) => i['status'] == 'confirmed' && i['chosenStart'] != null,
-              )
-              .toList()
-            ..sort(
-              (a, b) => '${a['chosenStart'] ?? ''}'.compareTo(
-                '${b['chosenStart'] ?? ''}',
-              ),
-            );
+      final interviews = scheduledInterviews(store, now);
       final upcoming = <MapEntry<String, DateTime>>[];
       final past = <MapEntry<String, DateTime>>[];
       for (final entry in store.followUps.entries) {

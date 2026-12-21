@@ -11,6 +11,10 @@ class HelpPage extends StatefulWidget {
 class _HelpPageState extends State<HelpPage> {
   String query = '';
   static const topics = {
+    'Bagaimana cara melaporkan lowongan mencurigakan?':
+        'Buka detail lowongan, tekan Laporkan lowongan di bawah panduan keamanan dan pilih alasannya. Moderator lokal meninjau laporan melalui Forum Karier → Tinjau laporan.',
+    'Di mana chat lama saya?':
+        'Ketuk ikon percakapan di sebelah lonceng, lalu cari nama atau posisi. Pilih Semua untuk melihat percakapan yang sudah dibaca.',
     'Bagaimana cara melamar?':
         'Di Lowongan, buka posisi yang menarik. Pilih Lamar lewat LangkahKerja untuk posisi internal. Untuk email atau situs luar, selesaikan pengiriman di sana lalu tandai sudah melamar.',
     'Bagaimana skor kecocokan dihitung?':

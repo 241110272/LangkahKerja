@@ -1,4 +1,7 @@
 import 'notifications.dart';
+import 'inbox.dart';
+import 'interview_simulation.dart';
+import '../models/skill_match.dart';
 import 'package:flutter/material.dart';
 
 import '../models/job.dart';
@@ -28,6 +31,7 @@ class SeekerShell extends StatefulWidget {
 class _SeekerShellState extends State<SeekerShell> {
   int tab = 0;
   final searchController = TextEditingController();
+  final jobsKey = GlobalKey<LowonganTabState>();
   final applicationsKey = GlobalKey<ApplicationsTabState>();
 
   JobStore get store => widget.store;
@@ -41,7 +45,7 @@ class _SeekerShellState extends State<SeekerShell> {
   void goToTab(int index) => setState(() => tab = index);
 
   void searchJobs(String query) {
-    searchController.text = query.trim();
+    jobsKey.currentState?.showJobs(query.trim());
     store.rememberSearch(query);
     setState(() => tab = 1);
   }
@@ -91,6 +95,7 @@ class _SeekerShellState extends State<SeekerShell> {
     selectedIndex: tab,
     onSelect: goToTab,
     actions: [
+      InboxButton(store: store),
       AlertButton(store: store),
       IconButton(
         tooltip: 'Forum Karier',
@@ -98,7 +103,7 @@ class _SeekerShellState extends State<SeekerShell> {
           context,
           MaterialPageRoute<void>(builder: (_) => ForumPage(store: store)),
         ),
-        icon: const Icon(Icons.forum_outlined),
+        icon: const Icon(Icons.groups_outlined),
       ),
     ],
     body: IndexedStack(
@@ -107,20 +112,34 @@ class _SeekerShellState extends State<SeekerShell> {
         HomeTab(
           store: store,
           onSearch: searchJobs,
-          onBrowseJobs: () => goToTab(1),
+          onBrowseJobs: () => searchJobs(''),
+          onRecommended: () {
+            jobsKey.currentState?.showJobs('', recommended: true);
+            goToTab(1);
+          },
           onOpenApplications: openApplications,
           onOpenGuide: () => Navigator.push(
             context,
             MaterialPageRoute<void>(builder: (_) => CareerGuide(store: store)),
           ),
         ),
-        LowonganTab(store: store, searchController: searchController),
+        LowonganTab(
+          key: jobsKey,
+          store: store,
+          searchController: searchController,
+        ),
         ApplicationsTab(
           key: applicationsKey,
           store: store,
-          onBrowseJobs: () => goToTab(1),
+          onBrowseJobs: () => searchJobs(''),
         ),
-        CareerTab(store: store),
+        CareerTab(
+          store: store,
+          onEvents: () {
+            jobsKey.currentState?.showEvents();
+            goToTab(1);
+          },
+        ),
         ProfileTab(store: store, auth: widget.auth),
       ],
     ),
@@ -132,12 +151,14 @@ class HomeTab extends StatefulWidget {
     super.key,
     required this.store,
     required this.onSearch,
+    required this.onRecommended,
     required this.onBrowseJobs,
     required this.onOpenApplications,
     required this.onOpenGuide,
   });
   final JobStore store;
   final ValueChanged<String> onSearch;
+  final VoidCallback onRecommended;
   final VoidCallback onBrowseJobs;
   final void Function({bool saved, ApplicationStatus? status})
   onOpenApplications;
@@ -172,23 +193,50 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
+    listenable: Listenable.merge([store, store.features]),
     builder: (context, _) {
       final displayName = store.name.trim().isEmpty
           ? 'Sobat LangkahKerja'
           : store.name.trim().split(' ').first;
-      final agenda = store.followUps.entries.toList()
-        ..sort((a, b) => a.value.compareTo(b.value));
+      final agenda =
+          store.followUps.entries
+              .where(
+                (e) =>
+                    store.applicationJobs.containsKey(e.key) &&
+                    ![
+                      ApplicationStatus.accepted,
+                      ApplicationStatus.rejected,
+                    ].contains(store.applications[e.key]),
+              )
+              .toList()
+            ..sort((a, b) => a.value.compareTo(b.value));
       final nextAgenda = agenda
           .where((entry) => entry.value.isAfter(DateTime.now()))
           .firstOrNull;
-      final overdueAgenda = agenda
+      final overdueAgenda = agenda.reversed
           .where((entry) => !entry.value.isAfter(DateTime.now()))
           .firstOrNull;
       final interviewCount = store.applications.values
           .where((status) => status == ApplicationStatus.interview)
           .length;
-      final latest = _latestJobs;
+      final suggestions = store.jobs
+          .where(
+            (j) =>
+                !j.closed &&
+                !store.applications.containsKey(j.id) &&
+                SkillMatch(j, store.skills).matched.isNotEmpty,
+          )
+          .toList();
+      final scores = {
+        for (final j in suggestions) j.id: SkillMatch(j, store.skills).score!,
+      };
+      suggestions.sort((a, b) {
+        final c = scores[b.id]!.compareTo(scores[a.id]!);
+        return c == 0 ? (b.createdAt ?? 0).compareTo(a.createdAt ?? 0) : c;
+      });
+      final latest = suggestions.isEmpty
+          ? _latestJobs
+          : suggestions.take(3).toList();
       return RefreshIndicator(
         onRefresh: () async => store.refreshJobs(),
         child: ListView(
@@ -204,18 +252,17 @@ class _HomeTabState extends State<HomeTab> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             const Text(
-              'Mau melangkah\nke mana hari ini?',
+              'Peluang untukmu',
               style: TextStyle(
-                fontSize: 31,
-                height: 1.08,
-                letterSpacing: -1.4,
+                fontSize: 27,
+                height: 1.2,
+                letterSpacing: -.9,
                 fontWeight: FontWeight.w800,
-                color: ink,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             TextField(
               key: const ValueKey('home-search'),
               controller: search,
@@ -257,7 +304,7 @@ class _HomeTabState extends State<HomeTab> {
                 Expanded(
                   child: _SummaryTile(
                     count: store.applications.length,
-                    label: 'Dilamar',
+                    label: 'Lamaran',
                     icon: Icons.assignment_outlined,
                     onTap: () => widget.onOpenApplications(),
                   ),
@@ -266,7 +313,7 @@ class _HomeTabState extends State<HomeTab> {
                 Expanded(
                   child: _SummaryTile(
                     count: interviewCount,
-                    label: 'Interview',
+                    label: 'Wawancara',
                     icon: Icons.forum_outlined,
                     onTap: () => widget.onOpenApplications(
                       status: ApplicationStatus.interview,
@@ -277,10 +324,11 @@ class _HomeTabState extends State<HomeTab> {
             ),
             const SizedBox(height: 22),
             SectionHeader(
-              'Lowongan terbaru',
-              subtitle: 'Lowongan terbaru dari perusahaan di LangkahKerja.',
+              suggestions.isEmpty ? 'Lowongan terbaru' : 'Sesuai keahlianmu',
               action: TextButton(
-                onPressed: widget.onBrowseJobs,
+                onPressed: suggestions.isEmpty
+                    ? widget.onBrowseJobs
+                    : widget.onRecommended,
                 child: const Text('Lihat semua'),
               ),
             ),
@@ -329,9 +377,28 @@ class _NextStepCard extends StatelessWidget {
     String actionLabel;
     VoidCallback action;
     IconData icon;
+    final interview = store.applicationJobs.values
+        .where((j) => store.applications[j.id] == ApplicationStatus.interview)
+        .firstOrNull;
     final entry = nextAgenda ?? overdueAgenda;
     final job = entry == null ? null : store.applicationJobs[entry.key];
-    if (entry != null && job != null) {
+    final appointment = scheduledInterviews(store, DateTime.now()).firstOrNull;
+    final scheduled = appointment == null
+        ? null
+        : DateTime.parse(appointment['chosenStart']).toLocal();
+    if (appointment != null &&
+        scheduled != null &&
+        (nextAgenda == null || scheduled.isBefore(nextAgenda!.value))) {
+      title = 'Wawancara berikutnya';
+      icon = Icons.event_available;
+      message =
+          '${appointment['jobTitle']}\n${formatDateTime(context, scheduled)}';
+      actionLabel = 'Lihat agenda';
+      action = () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => AgendaPage(store: store)),
+      );
+    } else if (entry != null && job != null) {
       final overdue = !entry.value.isAfter(DateTime.now());
       icon = overdue
           ? Icons.notifications_active_outlined
@@ -343,6 +410,17 @@ class _NextStepCard extends StatelessWidget {
         context,
         MaterialPageRoute<void>(
           builder: (_) => JobDetail(job: job, store: store),
+        ),
+      );
+    } else if (interview != null) {
+      icon = Icons.record_voice_over_outlined;
+      title = 'Siapkan wawancaramu';
+      message = '${interview.title}\n${interview.company}';
+      actionLabel = 'Mulai simulasi';
+      action = () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => InterviewSimulationPage(store: store, job: interview),
         ),
       );
     } else if (store.applications.isEmpty) {
@@ -362,11 +440,7 @@ class _NextStepCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [plum, Color(0xFF1D5145)],
-        ),
+        color: plum,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -399,21 +473,20 @@ class _NextStepCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             message,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-              height: 1.5,
-            ),
+            style: const TextStyle(color: lavender, fontSize: 12, height: 1.5),
           ),
           const SizedBox(height: 10),
-          TextButton(
+          FilledButton.icon(
             onPressed: action,
-            style: TextButton.styleFrom(
-              foregroundColor: lime,
-              padding: EdgeInsets.zero,
+            icon: const Icon(Icons.arrow_forward_rounded, size: 17),
+            iconAlignment: IconAlignment.end,
+            style: FilledButton.styleFrom(
+              backgroundColor: lime,
+              foregroundColor: plumDark,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               minimumSize: const Size(44, 40),
             ),
-            child: Text(actionLabel),
+            label: Text(actionLabel),
           ),
         ],
       ),

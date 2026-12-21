@@ -1,4 +1,6 @@
 import 'notifications.dart';
+import 'inbox.dart';
+import '../services/feature_store.dart';
 import 'package:flutter/material.dart';
 
 import '../models/job.dart';
@@ -76,6 +78,7 @@ class _EmployerShellState extends State<EmployerShell> {
     selectedIndex: tab,
     onSelect: goToTab,
     actions: [
+      InboxButton(store: store),
       AlertButton(store: store),
       IconButton(
         tooltip: 'Forum Karier',
@@ -83,7 +86,7 @@ class _EmployerShellState extends State<EmployerShell> {
           context,
           MaterialPageRoute<void>(builder: (_) => ForumPage(store: store)),
         ),
-        icon: const Icon(Icons.forum_outlined),
+        icon: const Icon(Icons.groups_outlined),
       ),
     ],
     body: IndexedStack(
@@ -137,6 +140,10 @@ class EmployerJobsTab extends StatelessWidget {
     listenable: store,
     builder: (context, _) {
       final jobs = store.employerJobs.values.toList();
+      final hidden = jobs
+          .where((j) => store.features.jobHidden(j.id))
+          .map((j) => j.id)
+          .toSet();
       return ListView(
         key: const PageStorageKey('employer-jobs-tab'),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -146,7 +153,7 @@ class EmployerJobsTab extends StatelessWidget {
             subtitle: 'Kelola lowongan yang kamu pasang untuk pencari kerja.',
           ),
           const SizedBox(height: 16),
-          if (jobs.isNotEmpty) ...[
+          ...[
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -177,7 +184,10 @@ class EmployerJobsTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            SectionHeader('${jobs.length} lowongan'),
+            if (jobs.isNotEmpty)
+              SectionHeader(
+                '${jobs.where((j) => !j.closed && !hidden.contains(j.id)).length} aktif · ${jobs.where((j) => j.closed && !hidden.contains(j.id)).length} ditutup${hidden.isEmpty ? "" : " · ${hidden.length} dinonaktifkan"}',
+              ),
             const SizedBox(height: 10),
           ],
           if (jobs.isEmpty)
@@ -186,14 +196,13 @@ class EmployerJobsTab extends StatelessWidget {
               title: 'Belum ada lowongan',
               message:
                   'Pasang lowongan pertama agar pencari kerja di LangkahKerja bisa menemukannya.',
-              actionLabel: 'Pasang lowongan',
-              onAction: onPostJob,
             )
           else
             for (final job in jobs.reversed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _EmployerJobCard(
+                  hidden: hidden.contains(job.id),
                   job: job,
                   applicantCount: store.employerApplicants
                       .where((item) => item['jobId'] == job.id)
@@ -224,7 +233,9 @@ class EmployerJobsTab extends StatelessWidget {
 }
 
 class _EmployerJobCard extends StatelessWidget {
+  final bool hidden;
   const _EmployerJobCard({
+    required this.hidden,
     required this.job,
     required this.applicantCount,
     required this.onViewApplicants,
@@ -266,7 +277,7 @@ class _EmployerJobCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${job.remote ? 'Remote · ' : ''}${job.location}',
+                    job.displayLocation,
                     style: const TextStyle(fontSize: 12, color: muted),
                   ),
                 ],
@@ -274,12 +285,14 @@ class _EmployerJobCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             StatusBadge(
-              job.deadline != null
+              hidden
+                  ? 'Nonaktif'
+                  : job.deadline != null
                   ? job.deadlineText
                   : job.demo
                   ? 'Contoh'
                   : 'Aktif',
-              tone: job.closed
+              tone: hidden || job.closed
                   ? BadgeTone.danger
                   : job.endingSoon || job.demo
                   ? BadgeTone.honey
@@ -321,16 +334,24 @@ class _EmployerJobCard extends StatelessWidget {
               label: Text('Pelamar ($applicantCount)'),
             ),
             TextButton(onPressed: onPreview, child: const Text('Pratinjau')),
-            TextButton(onPressed: onEdit, child: const Text('Ubah')),
-            TextButton(onPressed: onAssessment, child: const Text('Tes')),
-            IconButton(
-              tooltip: 'Hapus lowongan',
-              onPressed: onDelete,
-              icon: const Icon(
-                Icons.delete_outline_rounded,
-                size: 20,
-                color: dangerColor,
-              ),
+            PopupMenuButton<String>(
+              tooltip: 'Kelola lowongan',
+              onSelected: (v) => {
+                'edit': onEdit,
+                'test': onAssessment,
+                'delete': onDelete,
+              }[v]?.call(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('Ubah lowongan')),
+                PopupMenuItem(value: 'test', child: Text('Atur tes seleksi')),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(
+                    'Hapus lowongan',
+                    style: TextStyle(color: dangerColor),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

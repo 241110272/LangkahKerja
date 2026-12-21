@@ -11,7 +11,8 @@ import 'talent_search.dart';
 /// Menu khusus pengembangan karier pelamar. Tidak mencampurkan alat karier
 /// dengan formulir data profil.
 class CareerTab extends StatelessWidget {
-  const CareerTab({super.key, required this.store});
+  const CareerTab({super.key, required this.store, this.onEvents});
+  final VoidCallback? onEvents;
   final JobStore store;
 
   void _open(BuildContext context, Widget page) =>
@@ -117,11 +118,16 @@ class CareerTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const InfoNotice(
-            icon: Icons.event_outlined,
-            text:
-                'Mencari acara rekrutmen? Buka tab Lowongan lalu pilih Acara.',
-          ),
+          if (onEvents != null)
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: _CareerTile(
+                icon: Icons.event_outlined,
+                title: 'Acara rekrutmen',
+                subtitle: 'Jelajahi bursa kerja dan webinar',
+                onTap: onEvents!,
+              ),
+            ),
         ],
       );
     },

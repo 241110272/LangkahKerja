@@ -38,11 +38,37 @@ extension Community on FeatureStore {
   bool _visible(Map item) =>
       !blocked.contains(item['authorId']) &&
       !_map('hiddenPosts').containsKey(item['id']);
-  Map<String, dynamic>? _post(String id) => [
-    ..._list('forumThreads'),
-    ..._list('forumReplies'),
-  ].where((p) => p['id'] == id).firstOrNull;
+  bool jobHidden(String id) => _map('hiddenPosts')['job:$id'] == true;
+  String? jobReportStatus(String id) =>
+      _list('reports')
+              .where((r) => r['by'] == user?.id && r['post'] == 'job:$id')
+              .firstOrNull?['state']
+          as String?;
+  Map<String, dynamic>? _post(String id) {
+    if (id.startsWith('job:')) {
+      final jobId = id.substring(4);
+      for (final entry in database.allEmployerJobEntries()) {
+        final data = entry['job'];
+        if (data is Map && data['slug'] == jobId) {
+          final j = Job.fromJson(Map<String, dynamic>.from(data));
+          return {
+            'authorId': entry['employerId'],
+            'title': j.title,
+            'body':
+                '${j.company} · ${j.displayLocation}\n${j.plainDescription}\n${j.validApplyEmail ?? j.applicationUri?.toString() ?? "Lamaran internal"}',
+          };
+        }
+      }
+      return null;
+    }
+    return [
+      ..._list('forumThreads'),
+      ..._list('forumReplies'),
+    ].where((p) => p['id'] == id).firstOrNull;
+  }
+
   Future<void> reportPost(String id, String reason) async {
+    if (id.startsWith('job:') && !isSeeker) return;
     final post = _post(id);
     if (user == null ||
         post == null ||
@@ -70,18 +96,23 @@ extension Community on FeatureStore {
   List<Map<String, dynamic>> get reviewQueue {
     if (!moderator) return [];
     final seen = <String>{};
-    return [
-      for (final r in _list('reports'))
-        if (seen.add(r['post']) && _post(r['post']) != null)
-          {
-            'id': r['post'],
-            'reason': r['reason'],
-            'at': r['at'],
-            'body': _post(r['post'])!['body'],
-            'title': _post(r['post'])!['title'] ?? 'Balasan',
-            'state': r['state'],
-          },
-    ];
+    final result = <Map<String, dynamic>>[];
+    for (final r in _list('reports')) {
+      final id = r['post'];
+      if (id is! String || !seen.add(id)) continue;
+      final post = _post(id);
+      if (post == null) continue;
+      result.add({
+        'id': id,
+        'reason': r['reason'],
+        'at': r['at'],
+        'body': post['body'],
+        'title': post['title'] ?? 'Balasan',
+        'state': r['state'],
+        'kind': id.startsWith('job:') ? 'Lowongan' : 'Forum',
+      });
+    }
+    return result;
   }
 
   Future<void> moderate(String id, {required bool hide}) async {
@@ -100,5 +131,6 @@ extension Community on FeatureStore {
     }
     _setList('reports', reports);
     await _save();
+    if (id.startsWith('job:')) store.refreshJobs();
   }
 }

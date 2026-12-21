@@ -1,4 +1,5 @@
 import 'skills.dart';
+import '../services/feature_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -94,7 +95,7 @@ class _JobDetailState extends State<JobDetail> {
   }
 
   Future<void> _apply() async {
-    if (job.closed) {
+    if (job.closed || store.features.jobHidden(job.id)) {
       showSnack(context, "Lowongan ditutup.");
       return;
     }
@@ -302,6 +303,12 @@ class _JobDetailState extends State<JobDetail> {
     builder: (context, _) {
       final saved = store.saved.containsKey(job.id);
       final tracked = store.applications.containsKey(job.id);
+      final hidden = store.features.jobHidden(job.id);
+      final unavailable =
+          hidden ||
+          job.closed ||
+          (job.applyInApp && store.database.employerIdForJob(job.id) == null);
+      final pending = store.features.jobReportStatus(job.id) == 'pending';
       final followUp = store.followUps[job.id];
       final history = store.timeline[job.id] ?? const [];
       final applicant = store.applicantRecordFor(job.id);
@@ -323,6 +330,7 @@ class _JobDetailState extends State<JobDetail> {
           ),
           actions: [
             if (!widget.preview &&
+                !unavailable &&
                 (job.applyInApp || (!job.demo && job.canApplyExternally)))
               IconButton(
                 tooltip: 'Bagikan lowongan',
@@ -391,7 +399,7 @@ class _JobDetailState extends State<JobDetail> {
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
-                                    '${job.remote ? 'Remote · ' : ''}${job.location}',
+                                    job.displayLocation,
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: muted,
@@ -496,6 +504,60 @@ class _JobDetailState extends State<JobDetail> {
               text:
                   'Jaga keamanan saat melamar. Periksa identitas perusahaan lewat kanal resmi dan jangan pernah mengirim OTP, kata sandi, atau detail rekening kepada perekrut.',
             ),
+            if (hidden)
+              const InfoNotice(
+                icon: Icons.visibility_off_outlined,
+                text: 'Moderator telah menonaktifkan lowongan ini.',
+              )
+            else if (!widget.preview &&
+                store.database.employerIdForJob(job.id) != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.flag_outlined),
+                  label: Text(
+                    pending ? 'Laporan sedang ditinjau' : 'Laporkan lowongan',
+                  ),
+                  onPressed: pending
+                      ? null
+                      : () async {
+                          final reason = await showDialog<String>(
+                            context: context,
+                            builder: (ctx) => SimpleDialog(
+                              title: const Text('Alasan laporan'),
+                              children: [
+                                for (final r in [
+                                  'Meminta biaya atau uang muka',
+                                  'Meminta OTP atau data sensitif',
+                                  'Identitas perusahaan meragukan',
+                                  'Deskripsi menyesatkan',
+                                ])
+                                  SimpleDialogOption(
+                                    onPressed: () => Navigator.pop(ctx, r),
+                                    child: Text(r),
+                                  ),
+                                SimpleDialogOption(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('Batal'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (reason != null && context.mounted) {
+                            await store.features.reportPost(
+                              'job:${job.id}',
+                              reason,
+                            );
+                            if (context.mounted) {
+                              showSnack(
+                                context,
+                                'Laporan diteruskan ke moderator lokal.',
+                              );
+                            }
+                          }
+                        },
+                ),
+              ),
             if (job.deadline != null)
               InfoNotice(
                 icon: Icons.event_outlined,
@@ -613,7 +675,7 @@ class _JobDetailState extends State<JobDetail> {
               const SizedBox(height: 22),
               SectionHeader(
                 job.applyInApp ? 'Status lamaran' : 'Catat lamaran',
-                subtitle: job.closed && !tracked
+                subtitle: unavailable && !tracked
                     ? 'Penerimaan lamaran sudah berakhir.'
                     : job.applyInApp
                     ? (inAppApplied
@@ -622,7 +684,7 @@ class _JobDetailState extends State<JobDetail> {
                     : 'Kamu memperbarui status ini sendiri, bukan perusahaan.',
               ),
               const SizedBox(height: 12),
-              if (job.closed && !tracked)
+              if (unavailable && !tracked)
                 const SizedBox.shrink()
               else if (job.applyInApp)
                 inAppApplied
@@ -905,7 +967,7 @@ class _JobDetailState extends State<JobDetail> {
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-            child: job.closed && !widget.preview
+            child: unavailable && !widget.preview
                 ? const FilledButton(
                     onPressed: null,
                     child: Text('Lowongan ditutup'),

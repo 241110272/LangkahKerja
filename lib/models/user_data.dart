@@ -26,19 +26,26 @@ class SavedSearch {
     required this.query,
     this.remote = false,
     this.matching = false,
+    this.soon = false,
+    this.suggested = false,
+    this.sort = 'Terbaru',
     this.category = 0,
     this.location = '',
     this.jobType = '',
     this.days = 0,
   });
   final String name, query, location, jobType;
-  final bool remote, matching;
+  final bool remote, matching, soon, suggested;
+  final String sort;
   final int category, days;
   Map<String, dynamic> toJson() => {
     'name': name,
     'query': query,
     'remote': remote,
     'matching': matching,
+    'soon': soon,
+    'suggested': suggested,
+    'sort': sort,
     'category': category,
     'location': location,
     'jobType': jobType,
@@ -49,6 +56,11 @@ class SavedSearch {
     query: '${value['query'] ?? ''}',
     remote: value['remote'] == true,
     matching: value['matching'] == true,
+    soon: value['soon'] == true,
+    suggested: value['suggested'] == true,
+    sort: const ['Terlama', 'Kecocokan', 'Tenggat'].contains(value['sort'])
+        ? value['sort'] as String
+        : 'Terbaru',
     category: ((value['category'] as num?)?.toInt() ?? 0).clamp(0, 2),
     location: '${value['location'] ?? ''}',
     jobType: '${value['jobType'] ?? ''}',

@@ -1728,7 +1728,9 @@ class FeatureStore extends ChangeNotifier {
     }
     final job = store.employerJobs[jobId];
     if (job == null) throw const FormatException('Lowongan tidak ditemukan.');
-    if (job.closed) throw const FormatException('Lowongan sudah ditutup.');
+    if (job.closed || jobHidden(job.id)) {
+      throw const FormatException('Lowongan sudah ditutup.');
+    }
     if (message.trim().isEmpty) {
       throw const FormatException('Tulis pesan undangan.');
     }

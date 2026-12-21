@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/job.dart';
+import '../services/feature_store.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/feature_ui.dart';
@@ -622,7 +623,9 @@ class _TalentSearchPageState extends State<TalentSearchPage> {
   );
 
   List<Widget> _buildSearch(List<Map<String, dynamic>> cards) {
-    if (!store.employerJobs.values.any((j) => !j.closed)) {
+    if (!store.employerJobs.values.any(
+      (j) => !j.closed && !store.features.jobHidden(j.id),
+    )) {
       return const [
         EmptyState(
           icon: Icons.work_outline_rounded,
@@ -948,7 +951,7 @@ class _InviteSheetState extends State<_InviteSheet> {
   void initState() {
     super.initState();
     jobId = widget.store.employerJobs.values
-        .where((j) => !j.closed)
+        .where((j) => !j.closed && !widget.store.features.jobHidden(j.id))
         .firstOrNull
         ?.id;
   }
@@ -990,7 +993,7 @@ class _InviteSheetState extends State<_InviteSheet> {
   @override
   Widget build(BuildContext context) {
     final jobs = widget.store.employerJobs.values
-        .where((j) => !j.closed)
+        .where((j) => !j.closed && !widget.store.features.jobHidden(j.id))
         .toList();
     return Padding(
       padding: EdgeInsets.fromLTRB(

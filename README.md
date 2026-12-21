@@ -39,6 +39,10 @@ Kata sandi akun disimpan dalam bentuk hash lokal. Tidak ada mode Admin dan tidak
 
 ## Fitur v1.4
 
+- **Kotak masuk** di sebelah lonceng memuat percakapan untuk lamaran internal. Gunakan pencarian nama atau posisi dan filter pesan yang belum dibaca.
+- **Rekomendasi di Beranda** menampilkan posisi dengan keahlian yang sesuai dan belum tercatat di Lamaran. Pencarian tersimpan juga menyimpan urutan dan filter tenggat.
+- **Pelaporan lowongan** tersedia di bagian keamanan detail lowongan. Moderator lokal dapat meninjau, menyembunyikan dan memulihkan posisi lewat Forum Karier → Tinjau laporan. Riwayat lamaran sebelumnya tetap tersimpan.
+
 - **Kecocokan keahlian** di detail lowongan membandingkan tag unik dengan profil, mengabaikan kapitalisasi dan spasi berlebih. Urutkan berdasarkan kecocokan di tab Lowongan. Simpan latihan di Karier → Rencana belajar.
 - **Statistik** di Lamaran menampilkan distribusi status, persentase wawancara, aktivitas 7 atau 30 hari dan jadwal tindak lanjut.
 - **Notifikasi** di ikon lonceng merangkum aktivitas lokal kedua peran. Status baca disimpan per akun dan terpisah dari tanda baca chat.
