@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/job.dart';
 import '../services/exports.dart';
+import '../services/job_insight.dart';
 import '../services/job_store.dart';
 import '../services/pdf_documents.dart';
 import '../services/reminders.dart';
@@ -16,6 +17,7 @@ import '../widgets/ui.dart';
 import 'agenda.dart';
 import 'assessments.dart';
 import 'interview_simulation.dart';
+import 'jalur_sejahtera.dart';
 import 'messages.dart';
 import 'offers.dart';
 import 'scheduling.dart';
@@ -323,6 +325,8 @@ class _JobDetailState extends State<JobDetail> {
           : store.features.attemptFor(job.id, seekerId);
       final offers = store.features.offersForApplicant(applicantId);
       final unread = store.features.unreadMessages(applicantId);
+      final goalFit = store.features.goalFitFor(job);
+      final goal = store.features.growthGoal;
       return Scaffold(
         appBar: AppBar(
           title: Text(
@@ -422,7 +426,7 @@ class _JobDetailState extends State<JobDetail> {
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        color: lavender.withValues(alpha: .6),
+                        color: sage.withValues(alpha: .6),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -430,7 +434,7 @@ class _JobDetailState extends State<JobDetail> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: plum,
+                          color: pine,
                         ),
                       ),
                     ),
@@ -569,6 +573,120 @@ class _JobDetailState extends State<JobDetail> {
               SkillPanel(store: store, job: job),
               const SizedBox(height: 12),
               JobInsightCard(job: job),
+              const SizedBox(height: 12),
+              if (goalFit != null)
+                AppCard(
+                  key: const ValueKey('goal-fit-card'),
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.flag_outlined,
+                            size: 20,
+                            color: pine,
+                          ),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Cocok dengan tujuanmu',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          StatusBadge(
+                            goalFit.qualifies ? 'Sesuai' : 'Belum sesuai',
+                            tone: goalFit.qualifies
+                                ? BadgeTone.success
+                                : BadgeTone.warning,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        goalFit.incomeLabel,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Target penghasilanmu: ${formatRupiahValue(goalFit.incomeFloor)} / bulan (kotor).',
+                        style: const TextStyle(fontSize: 11, color: muted),
+                      ),
+                      if (goalFit.reasons.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        for (final reason in goalFit.reasons)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              '✓ $reason',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: successColor,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                      ],
+                      if (goalFit.gaps.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        for (final gap in goalFit.gaps)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              '• $gap',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: warningColor,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                      ],
+                      if (goalFit.targetJobId != job.id &&
+                          goal?['hired'] != true) ...[
+                        const SizedBox(height: 6),
+                        TextButton.icon(
+                          key: const ValueKey('job-set-as-goal'),
+                          onPressed: () => showGoalSetupSheet(
+                            context,
+                            store,
+                            initialJobId: job.id,
+                          ),
+                          icon: const Icon(Icons.flag_outlined, size: 17),
+                          label: const Text('Jadikan tujuan'),
+                        ),
+                      ],
+                    ],
+                  ),
+                )
+              else ...[
+                InfoNotice(
+                  icon: Icons.flag_outlined,
+                  text:
+                      'Tetapkan target penghasilan untuk melihat alasan kecocokan lowongan ini dengan tujuanmu.',
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('job-set-as-goal'),
+                    onPressed: () => showGoalSetupSheet(
+                      context,
+                      store,
+                      initialJobId: job.id,
+                    ),
+                    icon: const Icon(Icons.flag_outlined, size: 18),
+                    label: const Text('Jadikan tujuan'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
@@ -598,7 +716,7 @@ class _JobDetailState extends State<JobDetail> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.quiz_outlined, color: plum),
+                          const Icon(Icons.quiz_outlined, color: pine),
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Text(
@@ -642,7 +760,7 @@ class _JobDetailState extends State<JobDetail> {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: plum,
+                              color: pine,
                             ),
                           ),
                         ),
@@ -694,7 +812,7 @@ class _JobDetailState extends State<JobDetail> {
                           children: [
                             const Icon(
                               Icons.verified_user_outlined,
-                              color: plum,
+                              color: pine,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -859,7 +977,7 @@ class _JobDetailState extends State<JobDetail> {
                               : Icons.event_outlined,
                           color: followUp.isBefore(DateTime.now())
                               ? dangerColor
-                              : plum,
+                              : pine,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -919,7 +1037,7 @@ class _JobDetailState extends State<JobDetail> {
                         children: [
                           const Icon(
                             Icons.check_circle_outline_rounded,
-                            color: plum,
+                            color: pine,
                             size: 18,
                           ),
                           const SizedBox(width: 8),

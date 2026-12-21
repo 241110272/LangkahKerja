@@ -9,22 +9,7 @@ import '../widgets/brand.dart';
 class _BrandOnDark extends StatelessWidget {
   const _BrandOnDark();
   @override
-  Widget build(BuildContext context) => const Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(Icons.stairs_rounded, color: lime, size: 30),
-      SizedBox(width: 8),
-      Text(
-        'LangkahKerja',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -.8,
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) => const Brand(onDark: true, fontSize: 22);
 }
 
 class _AuthLayout extends StatelessWidget {
@@ -64,7 +49,7 @@ class _AuthLayout extends StatelessWidget {
             Expanded(
               flex: 5,
               child: Container(
-                color: plum,
+                color: pine,
                 padding: const EdgeInsets.all(48),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,7 +57,7 @@ class _AuthLayout extends StatelessWidget {
                     const _BrandOnDark(),
                     const Spacer(),
                     const Text(
-                      'Langkah kecil,\npekerjaan besar.',
+                      'Langkah kecil,\nmasa depan besar.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 42,
@@ -83,7 +68,7 @@ class _AuthLayout extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
                     const Text(
-                      'Temukan lowongan, catat lamaran, dan kelola proses kerja dari satu tempat.',
+                      'Kerja layak, penghasilan tumbuh, karier berkembang. Temukan lowongan, tetapkan tujuan, dan kelola proses kerja dari satu tempat.',
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 15,
@@ -395,10 +380,10 @@ class _DemoAccountCard extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: lavender,
+                color: sage,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: plum, size: 20),
+              child: Icon(icon, color: pine, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -678,11 +663,11 @@ class _RoleCard extends StatelessWidget {
     selected: selected,
     button: true,
     child: Material(
-      color: selected ? lavender.withValues(alpha: .65) : Colors.white,
+      color: selected ? sage.withValues(alpha: .65) : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: selected ? plum : line,
+          color: selected ? pine : line,
           width: selected ? 1.6 : 1,
         ),
       ),
@@ -696,14 +681,14 @@ class _RoleCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 20, color: plum),
+                  Icon(icon, size: 20, color: pine),
                   const Spacer(),
                   Icon(
                     selected
                         ? Icons.check_circle_rounded
                         : Icons.circle_outlined,
                     size: 19,
-                    color: selected ? plum : muted,
+                    color: selected ? pine : muted,
                   ),
                 ],
               ),

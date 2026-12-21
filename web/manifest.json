@@ -3,9 +3,9 @@
     "short_name": "LangkahKerja",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FAF9F7",
-    "theme_color": "#281531",
-    "description": "Cari peluang dan catat perjalanan kariermu.",
+    "background_color": "#F7F5F0",
+    "theme_color": "#123C33",
+    "description": "Kerja layak, penghasilan tumbuh, karier berkembang.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

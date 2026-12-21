@@ -13,6 +13,17 @@ enum ApplicationStatus {
   final String label;
 }
 
+/// Fakta kerja layak yang dinyatakan sendiri oleh perusahaan. Aplikasi tidak
+/// memverifikasi klaim ini.
+const fairWorkBenefits = <String>[
+  'BPJS Kesehatan',
+  'BPJS Ketenagakerjaan',
+  'Asuransi kesehatan tambahan',
+  'Cuti berbayar',
+  'Upah lembur',
+  'Anggaran belajar',
+];
+
 class Job {
   const Job({
     required this.id,
@@ -29,12 +40,20 @@ class Job {
     this.jobTypes = const [],
     this.source = 'LangkahKerja',
     this.salary,
+    this.salaryMin,
+    this.salaryMax,
+    this.benefits = const [],
+    this.weeklyHours,
+    this.growthNote,
     this.applyEmail,
     this.applyInApp = false,
   });
   final String id, title, company, location, description, url;
   final bool remote, demo;
   final int? createdAt;
+  final int? salaryMin, salaryMax, weeklyHours;
+  final List<String> benefits;
+  final String? growthNote;
   // Local calendar date, inclusive through the last day.
   final DateTime? deadline;
   int? daysLeft(DateTime now) {
@@ -105,6 +124,35 @@ class Job {
               (json['salary'] as String).trim().isNotEmpty
           ? (json['salary'] as String).trim()
           : null,
+      salaryMin: _validSalary(json['salary_min']),
+      salaryMax:
+          _validSalary(json['salary_min']) != null &&
+              _validSalary(json['salary_max']) != null &&
+              _validSalary(json['salary_max'])! <
+                  _validSalary(json['salary_min'])!
+          ? _validSalary(json['salary_min'])
+          : _validSalary(json['salary_max']),
+      benefits: (json['benefits'] as List? ?? const [])
+          .whereType<String>()
+          .where(fairWorkBenefits.contains)
+          .toSet()
+          .take(fairWorkBenefits.length)
+          .toList(),
+      weeklyHours:
+          json['weekly_hours'] is num &&
+              (json['weekly_hours'] as num) >= 1 &&
+              (json['weekly_hours'] as num) <= 168
+          ? (json['weekly_hours'] as num).toInt()
+          : null,
+      growthNote:
+          json['growth_note'] is String &&
+              (json['growth_note'] as String).trim().isNotEmpty
+          ? (json['growth_note'] as String)
+                .trim()
+                .characters
+                .take(300)
+                .toString()
+          : null,
       deadline: DateTime.tryParse('${json['deadline']}'),
       demo: json['demo'] == true,
       createdAt:
@@ -131,6 +179,11 @@ class Job {
     'job_types': jobTypes,
     'source': source,
     'salary': salary,
+    if (salaryMin != null) 'salary_min': salaryMin,
+    if (salaryMax != null) 'salary_max': salaryMax,
+    if (benefits.isNotEmpty) 'benefits': benefits,
+    if (weeklyHours != null) 'weekly_hours': weeklyHours,
+    if (growthNote != null) 'growth_note': growthNote,
     if (applyEmail != null) 'apply_email': applyEmail,
     if (applyInApp) 'apply_in_app': true,
   };
@@ -171,6 +224,14 @@ class Job {
     }
     return fragment.outerHtml;
   }
+}
+
+int? _validSalary(dynamic value) {
+  if (value is! num) return null;
+  final amount = value.toInt();
+  return amount > 0 && amount <= 1000000000000 && value == amount
+      ? amount
+      : null;
 }
 
 final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');

@@ -17,13 +17,8 @@ import 'package:langkah_kerja/services/job_store.dart';
 import 'package:langkah_kerja/services/local_database.dart';
 import 'package:langkah_kerja/services/persistence.dart';
 
-Future<({JobStore store, AuthController auth})> harness({
-  bool forumHintSeen = true,
-}) async {
+Future<({JobStore store, AuthController auth})> harness() async {
   final prefs = await SharedPreferences.getInstance();
-  if (forumHintSeen) {
-    await prefs.setBool('langkahkerja.forum_hint.v1', true);
-  }
   final db = await LocalDatabase.open(
     prefs,
     persistence: AppPersistence(prefs),
@@ -58,25 +53,23 @@ void main() {
   });
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('pelamar baru mendapat pemberitahuan Forum Karier satu kali', (
+  testWidgets('pelamar baru tidak melihat pemberitahuan Forum saat masuk', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final h = await harness(forumHintSeen: false);
+    final h = await harness();
     await h.auth.signIn(
       LocalDatabase.demoSeekerEmail,
       LocalDatabase.demoPassword,
     );
     await tester.pumpWidget(LangkahKerjaApp(store: h.store, auth: h.auth));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('forum-hint-dialog')), findsOneWidget);
-    expect(find.text('Forum Karier ada di pojok kanan atas'), findsOneWidget);
-    await tester.tap(find.text('Mengerti'));
-    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('forum-hint-dialog')), findsNothing);
+    expect(find.text('Forum Karier ada di pojok kanan atas'), findsNothing);
+    expect(find.byTooltip('Forum Karier'), findsOneWidget);
 
     await h.auth.signOut();
     await tester.pumpAndSettle();

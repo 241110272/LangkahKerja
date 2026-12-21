@@ -13,9 +13,9 @@ import '../widgets/ui.dart';
 import 'agenda.dart';
 import 'applications_tab.dart';
 import 'career_tab.dart';
-import 'career_guide.dart';
 import 'detail.dart';
 import 'forum.dart';
+import 'jalur_sejahtera.dart';
 import 'lowongan_tab.dart';
 import 'profile_tab.dart';
 
@@ -47,6 +47,11 @@ class _SeekerShellState extends State<SeekerShell> {
   void searchJobs(String query) {
     jobsKey.currentState?.showJobs(query.trim());
     store.rememberSearch(query);
+    setState(() => tab = 1);
+  }
+
+  void openGoalJobs() {
+    jobsKey.currentState?.showGoalJobs();
     setState(() => tab = 1);
   }
 
@@ -120,7 +125,12 @@ class _SeekerShellState extends State<SeekerShell> {
           onOpenApplications: openApplications,
           onOpenGuide: () => Navigator.push(
             context,
-            MaterialPageRoute<void>(builder: (_) => CareerGuide(store: store)),
+            MaterialPageRoute<void>(
+              builder: (_) => JalurSejahteraPage(
+                store: store,
+                onBrowseGoalJobs: openGoalJobs,
+              ),
+            ),
           ),
         ),
         LowonganTab(
@@ -139,6 +149,7 @@ class _SeekerShellState extends State<SeekerShell> {
             jobsKey.currentState?.showEvents();
             goToTab(1);
           },
+          onGoalJobs: openGoalJobs,
         ),
         ProfileTab(store: store, auth: widget.auth),
       ],
@@ -314,7 +325,7 @@ class _HomeTabState extends State<HomeTab> {
                   child: _SummaryTile(
                     count: interviewCount,
                     label: 'Wawancara',
-                    icon: Icons.forum_outlined,
+                    icon: Icons.record_voice_over_outlined,
                     onTap: () => widget.onOpenApplications(
                       status: ApplicationStatus.interview,
                     ),
@@ -434,13 +445,13 @@ class _NextStepCard extends StatelessWidget {
       icon = Icons.checklist_rounded;
       title = 'Langkah berikutnya';
       message = 'Lihat progres persiapan atau perbarui catatan lamaranmu.';
-      actionLabel = 'Lihat progres persiapan';
+      actionLabel = 'Buka Jalur Sejahtera';
       action = onOpenGuide;
     }
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: plum,
+        color: pine,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -455,7 +466,7 @@ class _NextStepCard extends StatelessWidget {
                   color: Colors.white.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: lime, size: 19),
+                child: Icon(icon, color: honey, size: 19),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -473,7 +484,7 @@ class _NextStepCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             message,
-            style: const TextStyle(color: lavender, fontSize: 12, height: 1.5),
+            style: const TextStyle(color: sage, fontSize: 12, height: 1.5),
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
@@ -481,8 +492,8 @@ class _NextStepCard extends StatelessWidget {
             icon: const Icon(Icons.arrow_forward_rounded, size: 17),
             iconAlignment: IconAlignment.end,
             style: FilledButton.styleFrom(
-              backgroundColor: lime,
-              foregroundColor: plumDark,
+              backgroundColor: honey,
+              foregroundColor: pineDark,
               padding: const EdgeInsets.symmetric(horizontal: 14),
               minimumSize: const Size(44, 40),
             ),
@@ -512,7 +523,7 @@ class _SummaryTile extends StatelessWidget {
     onTap: onTap,
     child: Column(
       children: [
-        Icon(icon, size: 20, color: plum),
+        Icon(icon, size: 20, color: pine),
         const SizedBox(height: 5),
         Text(
           '$count',

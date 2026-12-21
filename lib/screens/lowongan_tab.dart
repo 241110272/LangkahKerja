@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/job.dart';
 import '../models/user_data.dart';
+import '../services/feature_store.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/job_card.dart';
@@ -45,9 +46,20 @@ class LowonganTabState extends State<LowonganTab> {
 
   void showEvents() => setState(() => _showEvents = true);
 
+  void showGoalJobs() {
+    _clearAll();
+    setState(() {
+      _showEvents = false;
+      goalFit = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+    });
+  }
+
   String city = '', jobType = '';
   int days = 0;
-  bool remote = false, matching = false, soon = false;
+  bool remote = false, matching = false, soon = false, goalFit = false;
   String sort = 'Terbaru';
   bool _showEvents = false, suggested = false;
 
@@ -57,6 +69,7 @@ class LowonganTabState extends State<LowonganTab> {
       remote ||
       matching ||
       soon ||
+      goalFit ||
       city.isNotEmpty ||
       jobType.isNotEmpty ||
       days != 0 ||
@@ -79,6 +92,9 @@ class LowonganTabState extends State<LowonganTab> {
       );
     }
     if (soon) list.removeWhere((j) => !j.endingSoon);
+    if (goalFit) {
+      list.removeWhere((j) => store.features.goalFitFor(j)?.qualifies != true);
+    }
     final scores = {
       if (sort == 'Kecocokan')
         for (final job in list)
@@ -112,6 +128,7 @@ class LowonganTabState extends State<LowonganTab> {
       remote = false;
       matching = false;
       soon = false;
+      goalFit = false;
       suggested = false;
       sort = 'Terbaru';
     });
@@ -317,7 +334,8 @@ class LowonganTabState extends State<LowonganTab> {
     var draftRemote = remote,
         draftMatching = matching,
         draftSoon = soon,
-        draftSuggested = suggested;
+        draftSuggested = suggested,
+        draftGoal = goalFit;
     var draftType = jobType, draftDays = days;
     final cityController = TextEditingController(text: city);
     final types =
@@ -457,6 +475,21 @@ class LowonganTabState extends State<LowonganTab> {
                               ? null
                               : (value) => update(() => draftMatching = value),
                         ),
+                        if (store.features.growthGoal != null)
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text(
+                              'Sesuai tujuan saya',
+                              style: TextStyle(fontSize: 14),
+                            ),
+                            subtitle: Text(
+                              'Gaji tercantum memenuhi target dan perannya berkaitan dengan lowongan tujuan.',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            value: draftGoal,
+                            onChanged: (value) =>
+                                update(() => draftGoal = value),
+                          ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Berakhir dalam 3 hari'),
@@ -480,6 +513,7 @@ class LowonganTabState extends State<LowonganTab> {
                         draftMatching = false;
                         draftSoon = false;
                         draftSuggested = false;
+                        draftGoal = false;
                         draftType = '';
                         draftDays = 0;
                         cityController.clear();
@@ -495,6 +529,7 @@ class LowonganTabState extends State<LowonganTab> {
                             matching = draftMatching;
                             soon = draftSoon;
                             suggested = draftSuggested;
+                            goalFit = draftGoal;
                             city = cityController.text.trim();
                             jobType = draftType;
                             days = draftDays;
@@ -516,11 +551,12 @@ class LowonganTabState extends State<LowonganTab> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
+    listenable: Listenable.merge([store, store.features]),
     builder: (context, _) {
       final results = _results;
       final activeFilterCount = [
         if (suggested) 1,
+        if (goalFit) 1,
         if (remote) 1,
         if (soon) 1,
         if (matching) 1,
@@ -590,12 +626,12 @@ class LowonganTabState extends State<LowonganTab> {
                             Badge(
                               isLabelVisible: activeFilterCount > 0,
                               label: Text('$activeFilterCount'),
-                              backgroundColor: plum,
+                              backgroundColor: pine,
                               child: IconButton.filledTonal(
                                 tooltip: 'Filter lowongan',
                                 style: IconButton.styleFrom(
-                                  backgroundColor: lavender,
-                                  foregroundColor: plum,
+                                  backgroundColor: sage,
+                                  foregroundColor: pine,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -708,6 +744,12 @@ class LowonganTabState extends State<LowonganTab> {
                                     onDeleted: () =>
                                         setState(() => matching = false),
                                   ),
+                                if (goalFit)
+                                  InputChip(
+                                    label: const Text('Sesuai tujuan'),
+                                    onDeleted: () =>
+                                        setState(() => goalFit = false),
+                                  ),
                                 TextButton(
                                   onPressed: _clearAll,
                                   style: TextButton.styleFrom(
@@ -768,14 +810,14 @@ class LowonganTabState extends State<LowonganTab> {
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: plum,
+                                      color: pine,
                                     ),
                                   ),
                                   const SizedBox(width: 3),
                                   const Icon(
                                     Icons.south_rounded,
                                     size: 14,
-                                    color: plum,
+                                    color: pine,
                                   ),
                                 ],
                               ),

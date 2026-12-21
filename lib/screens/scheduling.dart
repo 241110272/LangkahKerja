@@ -273,7 +273,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                           contentPadding: EdgeInsets.zero,
                           leading: const Icon(
                             Icons.event_outlined,
-                            color: plum,
+                            color: pine,
                           ),
                           title: Text(
                             formatIdDate(slots[i]),
@@ -812,12 +812,12 @@ class _CountdownCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: lavender,
+        color: sage,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          const Icon(Icons.timer_outlined, color: plum),
+          const Icon(Icons.timer_outlined, color: pine),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -825,7 +825,7 @@ class _CountdownCard extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: plum,
+                color: pine,
                 height: 1.4,
               ),
             ),

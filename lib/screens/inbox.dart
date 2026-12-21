@@ -158,7 +158,7 @@ class _InboxPageState extends State<InboxPage> {
                               row.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                color: plum,
+                                color: pine,
                                 fontSize: 16,
                               ),
                             ),

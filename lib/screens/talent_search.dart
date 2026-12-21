@@ -186,7 +186,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: plum,
+                            color: pine,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -834,8 +834,8 @@ class _CandidateCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CircleAvatar(
-                backgroundColor: lavender,
-                foregroundColor: plum,
+                backgroundColor: sage,
+                foregroundColor: pine,
                 child: Text(
                   '${card['_name'] ?? 'K'}'.substring(0, 1),
                   style: const TextStyle(fontWeight: FontWeight.w800),
@@ -857,7 +857,7 @@ class _CandidateCard extends StatelessWidget {
                       '${card['headline'] ?? ''}',
                       style: const TextStyle(
                         fontSize: 12,
-                        color: plum,
+                        color: pine,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

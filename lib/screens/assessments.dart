@@ -697,7 +697,7 @@ class _AssessmentTestPageState extends State<AssessmentTestPage> {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            const Icon(Icons.timer_outlined, color: plum),
+            const Icon(Icons.timer_outlined, color: pine),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -712,7 +712,7 @@ class _AssessmentTestPageState extends State<AssessmentTestPage> {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: _remainingSeconds <= 60 ? dangerColor : plum,
+                      color: _remainingSeconds <= 60 ? dangerColor : pine,
                     ),
                   ),
                 ],

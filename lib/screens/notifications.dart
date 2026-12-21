@@ -299,8 +299,8 @@ class _AlertsPageState extends State<AlertsPage> {
                   'Wawancara' => Icons.date_range_outlined,
                   'Moderasi' => Icons.flag_outlined,
                   _ => Icons.work_outline,
-                }, color: plum),
-                tileColor: seen.contains(a.key) ? cardColor : lavender,
+                }, color: pine),
+                tileColor: seen.contains(a.key) ? cardColor : sage,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),

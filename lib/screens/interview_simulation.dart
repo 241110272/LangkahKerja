@@ -264,7 +264,7 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                const Icon(Icons.work_outline_rounded, color: plum),
+                const Icon(Icons.work_outline_rounded, color: pine),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -521,7 +521,7 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: _secondsLeft <= 15 ? dangerColor : plum,
+                      color: _secondsLeft <= 15 ? dangerColor : pine,
                     ),
                   ),
                 ],
@@ -638,7 +638,7 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  const Icon(Icons.timer_outlined, size: 18, color: plum),
+                  const Icon(Icons.timer_outlined, size: 18, color: pine),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

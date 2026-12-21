@@ -277,8 +277,8 @@ class StatusBadge extends StatelessWidget {
       BadgeTone.danger => (dangerSoft, dangerColor),
       BadgeTone.info => (infoSoft, infoColor),
       BadgeTone.warning => (warningSoft, warningColor),
-      BadgeTone.honey => (lime, plumDark),
-      BadgeTone.neutral => (lavender, plum),
+      BadgeTone.honey => (honey, pineDark),
+      BadgeTone.neutral => (sage, pine),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -312,8 +312,8 @@ class InfoNotice extends StatelessWidget {
       BadgeTone.danger => (dangerSoft, dangerColor),
       BadgeTone.info => (infoSoft, infoColor),
       BadgeTone.warning => (warningSoft, warningColor),
-      BadgeTone.honey => (lime.withValues(alpha: .55), plumDark),
-      BadgeTone.neutral => (lavender.withValues(alpha: .65), plum),
+      BadgeTone.honey => (honey.withValues(alpha: .55), pineDark),
+      BadgeTone.neutral => (sage.withValues(alpha: .65), pine),
     };
     return Container(
       padding: const EdgeInsets.all(14),
@@ -370,8 +370,8 @@ class EmptyState extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 30,
-          backgroundColor: lavender,
-          child: Icon(icon, size: 28, color: plum),
+          backgroundColor: sage,
+          child: Icon(icon, size: 28, color: pine),
         ),
         const SizedBox(height: 16),
         Text(

@@ -1,18 +1,26 @@
 import 'skills.dart';
 import 'package:flutter/material.dart';
 
+import '../services/feature_store.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'interest_test.dart';
 import 'interview_simulation.dart';
+import 'jalur_sejahtera.dart';
 import 'talent_search.dart';
 
 /// Menu khusus pengembangan karier pelamar. Tidak mencampurkan alat karier
 /// dengan formulir data profil.
 class CareerTab extends StatelessWidget {
-  const CareerTab({super.key, required this.store, this.onEvents});
+  const CareerTab({
+    super.key,
+    required this.store,
+    this.onEvents,
+    this.onGoalJobs,
+  });
   final VoidCallback? onEvents;
+  final VoidCallback? onGoalJobs;
   final JobStore store;
 
   void _open(BuildContext context, Widget page) =>
@@ -26,13 +34,73 @@ class CareerTab extends StatelessWidget {
       final card = store.features.myTalentCard;
       final cardVisible = card != null && card['visible'] == true;
       final latestInterest = store.features.latestInterestResult;
+      final goal = store.features.growthGoal;
       return ListView(
         key: const PageStorageKey('karier-tab'),
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: [
           const PageTitle(
             'Karier',
-            subtitle: 'Latihan, kenali minatmu, dan bangun jaringan kerja.',
+            subtitle: 'Tujuan, latihan, dan jaringan untuk karier yang tumbuh.',
+          ),
+          const SizedBox(height: 16),
+          AppCard(
+            key: const ValueKey('open-jalur-sejahtera'),
+            color: pine,
+            onTap: () => _open(
+              context,
+              JalurSejahteraPage(store: store, onBrowseGoalJobs: onGoalJobs),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.trending_up_rounded,
+                    color: honey,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Jalur Sejahtera',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        goal == null
+                            ? 'Tetapkan tujuan, kerja layak, dan Dana Tenang.'
+                            : goal['hired'] == true
+                            ? 'Pantau pertumbuhanmu di pekerjaan baru.'
+                            : 'Tujuan aktif: ${(goal['job'] as Map?)?['title'] ?? 'lihat rencana'}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: sage,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.arrow_forward_rounded, color: honey, size: 20),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           if (pendingInvites > 0) ...[
@@ -41,7 +109,7 @@ class CareerTab extends StatelessWidget {
               onTap: () => _open(context, TalentInvitationsPage(store: store)),
               child: Row(
                 children: [
-                  const Icon(Icons.mail_outline_rounded, color: plum),
+                  const Icon(Icons.mail_outline_rounded, color: pine),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

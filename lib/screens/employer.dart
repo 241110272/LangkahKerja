@@ -307,7 +307,7 @@ class _EmployerJobCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: plum,
+              color: pine,
             ),
           ),
         ],
@@ -429,7 +429,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
                     current == status
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
-                    color: current == status ? plum : muted,
+                    color: current == status ? pine : muted,
                   ),
                   title: Text(status),
                   onTap: () async {
@@ -689,8 +689,8 @@ class _ApplicantCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CircleAvatar(
-                backgroundColor: lavender,
-                foregroundColor: plum,
+                backgroundColor: sage,
+                foregroundColor: pine,
                 child: Text(
                   name.isEmpty ? '?' : name.characters.first.toUpperCase(),
                   style: const TextStyle(fontWeight: FontWeight.w800),
@@ -1115,7 +1115,7 @@ class _EmployerProfileTabState extends State<EmployerProfileTab> {
             children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: lavender,
+                backgroundColor: sage,
                 child: Text(
                   (store.name.isNotEmpty
                           ? store.name
@@ -1126,7 +1126,7 @@ class _EmployerProfileTabState extends State<EmployerProfileTab> {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: plum,
+                    color: pine,
                   ),
                 ),
               ),

@@ -87,7 +87,7 @@ class _CompareJobsState extends State<CompareJobs> {
                     for (final row in rows.entries)
                       TableRow(
                         decoration: BoxDecoration(
-                          color: row.key == 'Posisi' ? lavender : cardColor,
+                          color: row.key == 'Posisi' ? sage : cardColor,
                         ),
                         children: [
                           for (final j in selected)
@@ -106,7 +106,7 @@ class _CompareJobsState extends State<CompareJobs> {
                                   Text(
                                     row.value(j),
                                     style: const TextStyle(
-                                      color: plum,
+                                      color: pine,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),

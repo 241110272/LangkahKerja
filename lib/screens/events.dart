@@ -129,12 +129,12 @@ class _EventCard extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: lavender,
+                  color: sage,
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Icon(
                   eventTypeIcon('${event['type']}'),
-                  color: plum,
+                  color: pine,
                   size: 22,
                 ),
               ),
@@ -266,7 +266,7 @@ class _MyRegistrationCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: plum,
+              color: pine,
             ),
           ),
           if (waitlisted)
@@ -469,7 +469,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: plum,
+                    color: pine,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -612,7 +612,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                     children: [
                       const Icon(
                         Icons.work_outline_rounded,
-                        color: plum,
+                        color: pine,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -736,7 +736,7 @@ class EmployerEventsView extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: plum,
+                              color: pine,
                             ),
                           ),
                           if (store.features.eventWaitlistCount(

@@ -1,3 +1,5 @@
+import '../models/job.dart';
+
 class MinimumWage {
   const MinimumWage(this.province, this.amount, this.year);
   final String province;
@@ -53,6 +55,33 @@ SalarySummary? parseMonthlyRupiah(String? salary) {
   return SalarySummary(low, high);
 }
 
+/// Structured pay wins. Legacy free-text Rupiah values are parsed as a
+/// fallback; anything ambiguous stays unknown instead of being guessed.
+SalarySummary? salaryForJob(Job job) {
+  final low = job.salaryMin;
+  if (low != null && low > 0) {
+    final high = job.salaryMax;
+    return SalarySummary(low, high != null && high >= low ? high : low);
+  }
+  return parseMonthlyRupiah(job.salary);
+}
+
+String jobSalaryLabel(Job job) {
+  final salary = salaryForJob(job);
+  if (salary == null) {
+    final raw = job.salary?.trim();
+    return raw == null || raw.isEmpty ? 'Belum dicantumkan' : raw;
+  }
+  return salary.low == salary.high
+      ? '${formatRupiahValue(salary.low)} / bulan'
+      : '${formatRupiahValue(salary.low)} – ${formatRupiahValue(salary.high)} / bulan';
+}
+
+String salaryRangeText(SalarySummary salary) => salary.low == salary.high
+    ? '${formatRupiahValue(salary.low)} / bulan'
+    : '${formatRupiahValue(salary.low)} – ${formatRupiahValue(salary.high)} / bulan';
+
+/// Picks the closest preceding UMP if a location spans several regions.
 MinimumWage? minimumWageFor(String location) {
   final text = location.toLowerCase();
   if (text.contains('jakarta')) return minimumWages['DKI Jakarta'];

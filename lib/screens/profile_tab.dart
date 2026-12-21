@@ -10,8 +10,8 @@ import '../services/image_tools.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
-import 'career_guide.dart';
 import 'career_tools.dart';
+import 'jalur_sejahtera.dart';
 import 'data_privacy.dart';
 
 class ProfileTab extends StatefulWidget {
@@ -173,7 +173,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   children: [
                     CircleAvatar(
                       radius: 30,
-                      backgroundColor: lavender,
+                      backgroundColor: sage,
                       backgroundImage: photo == null
                           ? null
                           : MemoryImage(photo),
@@ -183,7 +183,7 @@ class _ProfileTabState extends State<ProfileTab> {
                               style: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
-                                color: plum,
+                                color: pine,
                               ),
                             )
                           : null,
@@ -442,10 +442,10 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 _ToolTile(
-                  icon: Icons.task_alt_outlined,
-                  title: 'Progres persiapan',
-                  subtitle: 'Checklist otomatis dari aktivitasmu',
-                  onTap: () => _open(CareerGuide(store: store)),
+                  icon: Icons.trending_up_rounded,
+                  title: 'Jalur Sejahtera',
+                  subtitle: 'Tujuan, rencana tumbuh, dan Dana Tenang',
+                  onTap: () => _open(JalurSejahteraPage(store: store)),
                 ),
               ],
             ),

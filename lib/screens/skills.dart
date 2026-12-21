@@ -47,15 +47,15 @@ class SkillPanel extends StatelessWidget {
           else ...[
             Text(
               '${m.label} · ${m.matched.length} dari ${m.total} keahlian',
-              style: const TextStyle(fontWeight: FontWeight.w800, color: plum),
+              style: const TextStyle(fontWeight: FontWeight.w800, color: pine),
             ),
             const SizedBox(height: 8),
             LinearProgressIndicator(
               value: m.score! / 100,
               minHeight: 8,
               borderRadius: BorderRadius.circular(8),
-              backgroundColor: lavender,
-              color: plum,
+              backgroundColor: sage,
+              color: pine,
             ),
             const SizedBox(height: 10),
             const Text(
@@ -92,7 +92,7 @@ class SkillPanel extends StatelessWidget {
                       f.learning.contains(skill)
                           ? Icons.check_circle
                           : Icons.add_circle_outline,
-                      color: plum,
+                      color: pine,
                     ),
                     onPressed: () => f.learning.contains(skill)
                         ? pushFeature(context, LearningPage(store: store))
@@ -141,8 +141,8 @@ class LearningPage extends StatelessWidget {
               const SizedBox(height: 10),
               LinearProgressIndicator(
                 value: count / goals.length,
-                color: plum,
-                backgroundColor: lavender,
+                color: pine,
+                backgroundColor: sage,
               ),
               for (final skill in goals)
                 CheckboxListTile(

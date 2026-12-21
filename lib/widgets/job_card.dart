@@ -16,12 +16,7 @@ class CompanyMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final index = company.codeUnits.fold<int>(0, (a, b) => a + b) % 4;
-    const colors = [
-      lavender,
-      Color(0xFFFFE3C2),
-      Color(0xFFDDE7F5),
-      Color(0xFFE8F0C8),
-    ];
+    const colors = [sage, honeySoft, skySoft, leafSoft];
     return Container(
       width: size,
       height: size,
@@ -36,7 +31,7 @@ class CompanyMark extends StatelessWidget {
           fontSize: size * .42,
           height: 1,
           fontWeight: FontWeight.w800,
-          color: plum,
+          color: pine,
         ),
       ),
     );
@@ -172,7 +167,7 @@ class JobCard extends StatelessWidget {
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
                           size: 23,
-                          color: saved ? plum : muted,
+                          color: saved ? pine : muted,
                         ),
                       ),
                     ),
@@ -189,7 +184,7 @@ class JobCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: plum,
+                    color: pine,
                   ),
                 ),
               ],
@@ -203,7 +198,7 @@ class JobCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: followUp.isBefore(DateTime.now())
                         ? dangerSoft
-                        : lavender.withValues(alpha: .55),
+                        : sage.withValues(alpha: .55),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -213,7 +208,7 @@ class JobCard extends StatelessWidget {
                         size: 15,
                         color: followUp.isBefore(DateTime.now())
                             ? dangerColor
-                            : plum,
+                            : pine,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -224,7 +219,7 @@ class JobCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: followUp.isBefore(DateTime.now())
                                 ? dangerColor
-                                : plum,
+                                : pine,
                           ),
                         ),
                       ),
@@ -249,7 +244,7 @@ class Pill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: warm ? lime.withValues(alpha: .55) : lavender,
+      color: warm ? honey.withValues(alpha: .55) : sage,
       borderRadius: BorderRadius.circular(8),
     ),
     child: Text(

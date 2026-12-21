@@ -18,12 +18,8 @@ import 'package:langkah_kerja/services/reminders.dart';
 
 Future<({JobStore store, AuthController auth, LocalDatabase db})> _harness({
   bool onboardingSeen = true,
-  bool forumHintSeen = true,
 }) async {
   final prefs = await SharedPreferences.getInstance();
-  if (forumHintSeen) {
-    await prefs.setBool('langkahkerja.forum_hint.v1', true);
-  }
   final db = await LocalDatabase.open(
     prefs,
     persistence: AppPersistence(prefs),
@@ -80,7 +76,7 @@ void main() {
     expect(h.db.hasSeenOnboarding, isFalse);
     for (final expected in [
       'Mau cari kerja\natau cari tim?',
-      'Lamar langsung,\npantau progresnya.',
+      'Langkahmu menuju\nhidup lebih sejahtera.',
     ]) {
       await tester.ensureVisible(find.byKey(const ValueKey('onboarding-next')));
       await tester.tap(find.byKey(const ValueKey('onboarding-next')));

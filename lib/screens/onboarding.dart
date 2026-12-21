@@ -39,7 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [canvas, Color(0xFFF1F6F1), Color(0xFFE7F0EA)],
+          colors: [canvas, canvasMist, canvasSage],
         ),
       ),
       child: SafeArea(
@@ -79,10 +79,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     illustration: _RolesIllustration(),
                   ),
                   _OnboardingPage(
-                    eyebrow: 'DARI LAMARAN JADI KARIER',
-                    title: 'Lamar langsung,\npantau progresnya.',
+                    eyebrow: 'KERJA LAYAK, PENGHASILAN TUMBUH',
+                    title: 'Langkahmu menuju\nhidup lebih sejahtera.',
                     description:
-                        'Kirim lamaran langsung ke perusahaan di LangkahKerja. Saat status berubah, catatan dan agendamu ikut tersusun rapi.',
+                        'Tetapkan tujuan penghasilan, pahami apa yang ditawarkan perusahaan, susun rencana tumbuh, dan catat Dana Tenang—tetap rapi saat status lamaran berubah.',
                     illustration: _JourneyIllustration(),
                   ),
                 ],
@@ -102,7 +102,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: page == index ? 26 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: page == index ? plum : lavender,
+                            color: page == index ? pine : sage,
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
@@ -119,12 +119,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         children: [
                           Text(page == 2 ? 'Mulai sekarang' : 'Lanjut'),
                           const SizedBox(width: 8),
-                          Icon(
-                            page == 2
-                                ? Icons.rocket_launch_outlined
-                                : Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
+                          Icon(Icons.arrow_forward_rounded, size: 18),
                         ],
                       ),
                     ),
@@ -165,7 +160,7 @@ class _OnboardingPage extends StatelessWidget {
             fontSize: 10,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.3,
-            color: plum,
+            color: pine,
           ),
         ),
         const SizedBox(height: 10),
@@ -202,7 +197,7 @@ class _IllustrationStage extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [plum, Color(0xFF1F5749)],
+        colors: [pine, pineMid],
       ),
       borderRadius: BorderRadius.circular(28),
     ),
@@ -227,7 +222,7 @@ class _IllustrationStage extends StatelessWidget {
             width: 140,
             height: 140,
             decoration: BoxDecoration(
-              color: lime.withValues(alpha: .14),
+              color: honey.withValues(alpha: .14),
               shape: BoxShape.circle,
             ),
           ),
@@ -285,7 +280,7 @@ class _DiscoverIllustration extends StatelessWidget {
                     height: 42,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: lavender,
+                      color: sage,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Text(
@@ -293,7 +288,7 @@ class _DiscoverIllustration extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        color: plum,
+                        color: pine,
                       ),
                     ),
                   ),
@@ -318,17 +313,17 @@ class _DiscoverIllustration extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.bookmark_rounded, color: plum, size: 21),
+                  const Icon(Icons.bookmark_rounded, color: pine, size: 21),
                 ],
               ),
               const SizedBox(height: 11),
               Row(
                 children: [
-                  _MiniPill('Penuh Waktu', color: lavender),
+                  _MiniPill('Penuh Waktu', color: sage),
                   SizedBox(width: 6),
-                  _MiniPill('Hybrid', color: Color(0xFFFDE7C8)),
+                  _MiniPill('Hybrid', color: honeySoft),
                   SizedBox(width: 6),
-                  _MiniPill('Flutter', color: lavender),
+                  _MiniPill('Flutter', color: sage),
                 ],
               ),
             ],
@@ -340,20 +335,20 @@ class _DiscoverIllustration extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: lime,
+                color: honey,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.trending_up_rounded, size: 17, color: plumDark),
+                  Icon(Icons.trending_up_rounded, size: 17, color: pineDark),
                   SizedBox(width: 6),
                   Text(
                     'Lamaran & agenda terpantau',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: plumDark,
+                      color: pineDark,
                     ),
                   ),
                 ],
@@ -400,14 +395,14 @@ class _RolesIllustration extends StatelessWidget {
           icon: Icons.person_search_rounded,
           title: 'Pencari Kerja',
           subtitle: 'Cari & lamar lowongan',
-          accent: lavender,
+          accent: sage,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: lime,
+              color: honey,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text(
@@ -415,7 +410,7 @@ class _RolesIllustration extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
-                color: plumDark,
+                color: pineDark,
               ),
             ),
           ),
@@ -424,7 +419,7 @@ class _RolesIllustration extends StatelessWidget {
           icon: Icons.business_center_rounded,
           title: 'Perusahaan',
           subtitle: 'Pasang lowongan & kelola pelamar',
-          accent: const Color(0xFFFDE7C8),
+          accent: honeySoft,
         ),
       ],
     ),
@@ -459,7 +454,7 @@ class _RolePreview extends StatelessWidget {
             color: accent,
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(icon, color: plum, size: 21),
+          child: Icon(icon, color: pine, size: 21),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -482,7 +477,7 @@ class _RolePreview extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Icons.check_circle_rounded, color: plum, size: 20),
+        const Icon(Icons.check_circle_rounded, color: pine, size: 20),
       ],
     ),
   );
@@ -533,11 +528,11 @@ class _JourneyIllustration extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.balance_rounded, color: lime, size: 19),
+                    Icon(Icons.balance_rounded, color: honey, size: 19),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Ringkasan gaji & fleksibilitas',
+                        'Jalur Sejahtera: tujuan & Dana Tenang',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -553,7 +548,7 @@ class _JourneyIllustration extends StatelessWidget {
         ),
         const Spacer(),
         const Text(
-          'Satu langkah lagi menuju pekerjaan yang lebih seimbang.',
+          'Kerja layak, penghasilan tumbuh, karier berkembang.',
           style: TextStyle(color: Colors.white70, fontSize: 11),
         ),
       ],
@@ -586,12 +581,12 @@ class _JourneyStep extends StatelessWidget {
             height: 24,
             decoration: BoxDecoration(
               color: done
-                  ? lavender
+                  ? sage
                   : active
-                  ? lime
+                  ? honey
                   : canvas,
               shape: BoxShape.circle,
-              border: Border.all(color: active ? lime : line),
+              border: Border.all(color: active ? honey : line),
             ),
             child: Icon(
               done
@@ -600,7 +595,7 @@ class _JourneyStep extends StatelessWidget {
                   ? Icons.radio_button_checked_rounded
                   : Icons.circle_outlined,
               size: 14,
-              color: plum,
+              color: pine,
             ),
           ),
           if (!last) Container(width: 2, height: 28, color: line),

@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/job.dart';
+import '../services/job_insight.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
@@ -52,7 +54,19 @@ class _JobFormPageState extends State<JobFormPage> {
   late final location = TextEditingController(
     text: _cleanLocation(widget.job?.location ?? ''),
   );
-  late final salary = TextEditingController(text: widget.job?.salary ?? '');
+  late final salaryMin = TextEditingController(
+    text: _initialPay(widget.job)?.low.toString() ?? '',
+  );
+  late final salaryMax = TextEditingController(
+    text: _initialPay(widget.job)?.high.toString() ?? '',
+  );
+  late final weeklyHours = TextEditingController(
+    text: widget.job?.weeklyHours?.toString() ?? '',
+  );
+  late final growthNote = TextEditingController(
+    text: widget.job?.growthNote ?? '',
+  );
+  late final Set<String> selectedBenefits = {...?widget.job?.benefits};
   late final tags = TextEditingController(
     text: widget.job?.tags.join(', ') ?? '',
   );
@@ -80,6 +94,14 @@ class _JobFormPageState extends State<JobFormPage> {
 
   static String _cleanLocation(String value) =>
       value.replaceAll(RegExp(r'\s*\((Remote|Hybrid)\)\s*$'), '').trim();
+
+  static SalarySummary? _initialPay(Job? job) =>
+      job == null ? null : salaryForJob(job);
+
+  static int? _number(String value) {
+    final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.isEmpty ? null : int.tryParse(digits);
+  }
 
   @override
   void initState() {
@@ -112,7 +134,10 @@ class _JobFormPageState extends State<JobFormPage> {
       title,
       company,
       location,
-      salary,
+      salaryMin,
+      salaryMax,
+      weeklyHours,
+      growthNote,
       tags,
       description,
       requirements,
@@ -132,7 +157,10 @@ class _JobFormPageState extends State<JobFormPage> {
       title,
       company,
       location,
-      salary,
+      salaryMin,
+      salaryMax,
+      weeklyHours,
+      growthNote,
       tags,
       description,
       requirements,
@@ -157,6 +185,11 @@ class _JobFormPageState extends State<JobFormPage> {
     final place = location.text.trim();
     final isRemote = selectedWorkplace == 'Remote';
     final label = selectedWorkplace == 'Hybrid' ? '$place (Hybrid)' : place;
+    final payLow = _number(salaryMin.text);
+    final payHigh = _number(salaryMax.text);
+    final payLabel = payLow == null
+        ? null
+        : salaryRangeText(SalarySummary(payLow, payHigh ?? payLow));
     final newJob = Job(
       deadline: deadline,
       id: existing?.id ?? 'job-${DateTime.now().microsecondsSinceEpoch}',
@@ -164,7 +197,14 @@ class _JobFormPageState extends State<JobFormPage> {
       company: company.text.trim(),
       location: label,
       remote: isRemote,
-      salary: salary.text.trim().isEmpty ? null : salary.text.trim(),
+      salary: payLabel,
+      salaryMin: payLow,
+      salaryMax: payLow == null ? null : (payHigh ?? payLow),
+      benefits: selectedBenefits.toList(),
+      weeklyHours: _number(weeklyHours.text),
+      growthNote: growthNote.text.trim().isEmpty
+          ? null
+          : growthNote.text.trim(),
       jobTypes: [selectedType],
       tags: tags.text
           .split(',')
@@ -358,14 +398,130 @@ class _JobFormPageState extends State<JobFormPage> {
                       ),
               ),
               const SizedBox(height: 12),
+              const Text(
+                'Gaji bulanan (opsional)',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      key: const ValueKey('job-salary-min'),
+                      controller: salaryMin,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      maxLength: 12,
+                      textInputAction: TextInputAction.next,
+                      decoration: _decoration(
+                        'Minimum',
+                        icon: Icons.payments_outlined,
+                      ).copyWith(counterText: '', prefixText: 'Rp '),
+                      validator: (value) {
+                        final low = _number(value ?? '');
+                        final high = _number(salaryMax.text);
+                        if (low == null && high != null) {
+                          return 'Isi gaji minimum.';
+                        }
+                        if (low != null && low > 1000000000000) {
+                          return 'Nominal terlalu besar.';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      key: const ValueKey('job-salary-max'),
+                      controller: salaryMax,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      maxLength: 12,
+                      textInputAction: TextInputAction.next,
+                      decoration: _decoration(
+                        'Maksimum',
+                        icon: Icons.payments_outlined,
+                      ).copyWith(counterText: '', prefixText: 'Rp '),
+                      validator: (value) {
+                        final low = _number(salaryMin.text);
+                        final high = _number(value ?? '');
+                        if (low != null && high == null) return null;
+                        if (low != null && high != null && high < low) {
+                          return 'Maksimum lebih kecil dari minimum.';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.only(left: 4, top: 2, bottom: 10),
+                child: Text(
+                  'Gaji kotor per bulan. Kosongkan jika belum dapat dicantumkan; lowongan tanpa gaji tidak dihitung memenuhi target penghasilan.',
+                  style: TextStyle(fontSize: 12, color: muted, height: 1.4),
+                ),
+              ),
+              const Text(
+                'Tunjangan dan fasilitas',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final benefit in fairWorkBenefits)
+                    FilterChip(
+                      label: Text(benefit),
+                      selected: selectedBenefits.contains(benefit),
+                      onSelected: (selected) {
+                        setState(() {
+                          dirty = true;
+                          if (selected) {
+                            selectedBenefits.add(benefit);
+                          } else {
+                            selectedBenefits.remove(benefit);
+                          }
+                        });
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
               TextFormField(
-                controller: salary,
-                maxLength: 150,
+                key: const ValueKey('job-weekly-hours'),
+                controller: weeklyHours,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 3,
                 textInputAction: TextInputAction.next,
                 decoration: _decoration(
-                  'Gaji (opsional)',
-                  hint: 'Contoh: Rp 6.000.000 – Rp 8.000.000 / bulan',
-                  icon: Icons.payments_outlined,
+                  'Jam kerja per minggu (opsional)',
+                  hint: 'Contoh: 40',
+                  icon: Icons.schedule_outlined,
+                ).copyWith(counterText: ''),
+                validator: (value) {
+                  final hours = _number(value ?? '');
+                  if (hours != null && (hours < 1 || hours > 168)) {
+                    return 'Isi antara 1 dan 168 jam.';
+                  }
+                  return null;
+                },
+              ),
+              TextFormField(
+                key: const ValueKey('job-growth-note'),
+                controller: growthNote,
+                maxLength: 300,
+                maxLines: 2,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                decoration: _decoration(
+                  'Peluang tumbuh (opsional)',
+                  hint: 'Contoh: mentoring, rotasi tim, atau jalur promosi.',
+                  icon: Icons.trending_up_rounded,
                 ),
               ),
               const SizedBox(height: 12),
@@ -531,7 +687,7 @@ class _FormSection extends StatelessWidget {
       style: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w800,
-        color: plum,
+        color: pine,
         letterSpacing: .6,
       ),
     ),

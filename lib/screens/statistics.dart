@@ -68,7 +68,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
         title: 'Statistik lamaran',
         children: [
           AppCard(
-            color: plum,
+            color: pine,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -86,13 +86,13 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       ? 'Catat lamaran pertamamu untuk melihat progres.'
                       : '${(100 * interviewed.length / sent.length).round()}% pernah masuk wawancara · ${interviewed.length} dari ${sent.length}',
                   style: const TextStyle(
-                    color: lime,
+                    color: honey,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const Text(
                   'Berdasarkan status dan riwayat yang tercatat, tanpa rencana lamaran.',
-                  style: TextStyle(fontSize: 12, color: lavender),
+                  style: TextStyle(fontSize: 12, color: sage),
                 ),
               ],
             ),
@@ -125,8 +125,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                         value: ids.isEmpty ? 0 : n / ids.length,
                         color: status == ApplicationStatus.rejected
                             ? dangerColor
-                            : plum,
-                        backgroundColor: lavender,
+                            : pine,
+                        backgroundColor: sage,
                       ),
                     ],
                   ),
@@ -167,10 +167,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
                             height: 3 + 72 * bars[i] / peak,
                             decoration: BoxDecoration(
                               color: bars[i] == 0
-                                  ? lavender
+                                  ? sage
                                   : i == days - 1
-                                  ? lime
-                                  : plum,
+                                  ? honey
+                                  : pine,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),

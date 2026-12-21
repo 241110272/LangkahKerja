@@ -11,6 +11,8 @@ const privacySections = <String, String>{
       'Setiap akun hanya melihat data miliknya sendiri. Lowongan yang dipasang akun perusahaan dapat dilihat oleh akun pencari kerja di perangkat yang sama. Saat pencari kerja mengirim lamaran lewat LangkahKerja, nama, email, nomor WhatsApp (bila diisi), dan pesannya dibagikan kepada perusahaan pemilik lowongan. Status lamaran diperbarui perusahaan dan tercermin di akun pelamar. Keluar dari akun tidak menghapus data; menghapus akun akan menghapus data dan lamaran terkait dari perangkat.',
   'Lowongan dan lamaran':
       'Semua lowongan berasal dari akun perusahaan yang terdaftar di LangkahKerja pada perangkat ini; aplikasi tidak lagi mengambil lowongan dari situs luar. Saat melamar lewat LangkahKerja, data akun dan pesan pelamar dibagikan kepada perusahaan pemilik lowongan. Patokan UMP pada ringkasan lowongan adalah referensi umum, bukan ketentuan resmi perusahaan.',
+  'Jalur Sejahtera dan informasi kerja layak':
+      'Tujuan karier, target penghasilan, catatan Dana Tenang, dan Tinjauan Tumbuh bersifat pribadi untuk akunmu dan tersimpan lokal di perangkat. Gaji, tunjangan, jam kerja, dan peluang tumbuh pada lowongan dinyatakan sendiri oleh perusahaan dan belum diverifikasi. LangkahKerja tidak terhubung ke rekening bank, tidak memproses transaksi keuangan, dan tidak memberikan nasihat keuangan atau investasi.',
   'Dokumen dan foto':
       'Foto profil 1:1, pasfoto 3×4, CV, dan surat lamaran dibuat di perangkat. Foto profil disimpan di database lokal akun. CV dan surat lamaran berformat PDF dibagikan hanya saat kamu menekan tombol bagikan.',
   'Pengingat':

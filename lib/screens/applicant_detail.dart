@@ -58,7 +58,7 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
                     current == status
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
-                    color: current == status ? plum : muted,
+                    color: current == status ? pine : muted,
                   ),
                   title: Text(status),
                   onTap: () => Navigator.pop(ctx, status),
@@ -207,8 +207,8 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundColor: lavender,
-                      foregroundColor: plum,
+                      backgroundColor: sage,
+                      foregroundColor: pine,
                       child: Text(
                         name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
                         style: const TextStyle(
@@ -430,7 +430,7 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
                       if ('${attempt['caseLink'] ?? ''}'.trim().isNotEmpty)
                         Text(
                           '${attempt['caseLink']}',
-                          style: const TextStyle(fontSize: 11, color: plum),
+                          style: const TextStyle(fontSize: 11, color: pine),
                         ),
                       if (attempt['caseScore'] != null)
                         LabelValue(

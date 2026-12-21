@@ -11,6 +11,12 @@ class HelpPage extends StatefulWidget {
 class _HelpPageState extends State<HelpPage> {
   String query = '';
   static const topics = {
+    'Apa itu Jalur Sejahtera?':
+        'Buka Karier → Jalur Sejahtera. Tetapkan satu lowongan tujuan dan target penghasilan bulanan. Lowongan dengan gaji tercantum yang memenuhi target dan perannya berkaitan akan ditandai. Gaji yang belum dicantumkan tidak dihitung memenuhi target.',
+    'Dari mana informasi tunjangan lowongan?':
+        'Perusahaan mengisi gaji, tunjangan, jam kerja, dan peluang tumbuh secara opsional di formulir lowongan. Informasi itu dinyatakan perusahaan dan belum diverifikasi LangkahKerja. Jika kosong, lowongan tetap tampil dengan keterangan belum dicantumkan.',
+    'Bagaimana Dana Tenang bekerja?':
+        'Dana Tenang adalah catatan target dan transaksi tabungan pribadi yang kamu isi sendiri. Aplikasi tidak terhubung ke bank, tidak memberi nasihat keuangan, dan hanya menampilkan perkiraan aritmetika dari setoranmu.',
     'Bagaimana cara melaporkan lowongan mencurigakan?':
         'Buka detail lowongan, tekan Laporkan lowongan di bawah panduan keamanan dan pilih alasannya. Moderator lokal meninjau laporan melalui Forum Karier → Tinjau laporan.',
     'Di mana chat lama saya?':

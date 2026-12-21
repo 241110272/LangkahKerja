@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 // Pine, Sage & Honey palette.
-const plum = Color(0xFF123C33);
-const plumDark = Color(0xFF0B2A24);
+const pine = Color(0xFF123C33);
+const pineDark = Color(0xFF0B2A24);
 const ink = Color(0xFF15211D);
-const lavender = Color(0xFFDCEBE3);
+const sage = Color(0xFFDCEBE3);
 const muted = Color(0xFF5F6F68);
 const canvas = Color(0xFFF7F5F0);
 const line = Color(0xFFE7E3DA);
-const lime = Color(0xFFF2B25C);
+const honey = Color(0xFFF2B25C);
 const cardColor = Colors.white;
 const dangerColor = Color(0xFFA43C36);
 const dangerSoft = Color(0xFFFBE5E2);
@@ -19,16 +19,50 @@ const warningSoft = Color(0xFFFDF1D8);
 const infoColor = Color(0xFF2F4D7C);
 const infoSoft = Color(0xFFE6ECF8);
 const railColor = Color(0xFFFBFAF7);
+const honeySoft = Color(0xFFFDE7C8);
+const skySoft = Color(0xFFDDE7F5);
+const leafSoft = Color(0xFFE8F0C8);
+const pineMid = Color(0xFF1F5749);
+const canvasMist = Color(0xFFF1F6F1);
+const canvasSage = Color(0xFFE7F0EA);
+
+/// Shared type roles used by new and refreshed screens.
+abstract final class AppText {
+  static const display = TextStyle(
+    fontSize: 28,
+    height: 1.12,
+    letterSpacing: -1.2,
+    fontWeight: FontWeight.w800,
+    color: ink,
+  );
+  static const section = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.4,
+    color: ink,
+  );
+  static const cardTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: ink,
+  );
+  static const label = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: ink,
+  );
+  static const caption = TextStyle(fontSize: 12, height: 1.45, color: muted);
+}
 
 ThemeData buildAppTheme() => ThemeData(
   useMaterial3: true,
   scaffoldBackgroundColor: canvas,
   colorScheme: ColorScheme.fromSeed(
-    seedColor: plum,
-    primary: plum,
+    seedColor: pine,
+    primary: pine,
     onPrimary: Colors.white,
-    secondary: lavender,
-    onSecondary: plum,
+    secondary: sage,
+    onSecondary: pine,
     surface: canvas,
     onSurface: ink,
     error: dangerColor,
@@ -78,7 +112,7 @@ ThemeData buildAppTheme() => ThemeData(
     helperStyle: const TextStyle(color: muted, fontSize: 12, height: 1.4),
     errorStyle: const TextStyle(fontSize: 12, color: dangerColor),
     labelStyle: const TextStyle(color: muted, fontSize: 13),
-    prefixIconColor: plum,
+    prefixIconColor: pine,
     suffixIconColor: muted,
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
@@ -90,7 +124,7 @@ ThemeData buildAppTheme() => ThemeData(
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: plum, width: 1.6),
+      borderSide: const BorderSide(color: pine, width: 1.6),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
@@ -103,7 +137,7 @@ ThemeData buildAppTheme() => ThemeData(
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      backgroundColor: plum,
+      backgroundColor: pine,
       foregroundColor: Colors.white,
       minimumSize: const Size(48, 52),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
@@ -117,7 +151,7 @@ ThemeData buildAppTheme() => ThemeData(
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
-      foregroundColor: plum,
+      foregroundColor: pine,
       minimumSize: const Size(48, 50),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       side: const BorderSide(color: line),
@@ -131,7 +165,7 @@ ThemeData buildAppTheme() => ThemeData(
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
-      foregroundColor: plum,
+      foregroundColor: pine,
       minimumSize: const Size(48, 44),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -145,8 +179,8 @@ ThemeData buildAppTheme() => ThemeData(
   chipTheme: const ChipThemeData(
     backgroundColor: Colors.white,
     side: BorderSide(color: line),
-    selectedColor: lavender,
-    checkmarkColor: plum,
+    selectedColor: sage,
+    checkmarkColor: pine,
     labelStyle: TextStyle(
       fontFamily: 'Manrope',
       fontSize: 12,
@@ -201,20 +235,20 @@ ThemeData buildAppTheme() => ThemeData(
       color: Colors.white,
       fontSize: 13,
     ),
-    actionTextColor: lime,
+    actionTextColor: honey,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
   ),
   navigationBarTheme: NavigationBarThemeData(
     backgroundColor: railColor,
     surfaceTintColor: Colors.transparent,
-    indicatorColor: lavender,
+    indicatorColor: sage,
     height: 68,
     elevation: 0,
     labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
     iconTheme: WidgetStateProperty.resolveWith(
       (states) => IconThemeData(
         size: 23,
-        color: states.contains(WidgetState.selected) ? plum : muted,
+        color: states.contains(WidgetState.selected) ? pine : muted,
       ),
     ),
     labelTextStyle: WidgetStateProperty.resolveWith(
@@ -224,20 +258,20 @@ ThemeData buildAppTheme() => ThemeData(
         fontWeight: states.contains(WidgetState.selected)
             ? FontWeight.w800
             : FontWeight.w600,
-        color: states.contains(WidgetState.selected) ? plum : muted,
+        color: states.contains(WidgetState.selected) ? pine : muted,
       ),
     ),
   ),
   navigationRailTheme: const NavigationRailThemeData(
     backgroundColor: railColor,
-    indicatorColor: lavender,
-    selectedIconTheme: IconThemeData(color: plum, size: 23),
+    indicatorColor: sage,
+    selectedIconTheme: IconThemeData(color: pine, size: 23),
     unselectedIconTheme: IconThemeData(color: muted, size: 22),
     selectedLabelTextStyle: TextStyle(
       fontFamily: 'Manrope',
       fontSize: 12,
       fontWeight: FontWeight.w800,
-      color: plum,
+      color: pine,
     ),
     unselectedLabelTextStyle: TextStyle(
       fontFamily: 'Manrope',
@@ -247,11 +281,11 @@ ThemeData buildAppTheme() => ThemeData(
     ),
   ),
   listTileTheme: const ListTileThemeData(
-    iconColor: plum,
+    iconColor: pine,
     textColor: ink,
     contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
   ),
-  progressIndicatorTheme: const ProgressIndicatorThemeData(color: plum),
+  progressIndicatorTheme: const ProgressIndicatorThemeData(color: pine),
   datePickerTheme: const DatePickerThemeData(
     backgroundColor: canvas,
     surfaceTintColor: Colors.transparent,

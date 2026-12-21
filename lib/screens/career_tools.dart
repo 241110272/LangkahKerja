@@ -198,7 +198,7 @@ class _PreviewHeading extends StatelessWidget {
       fontSize: 10,
       fontWeight: FontWeight.w800,
       letterSpacing: 1.1,
-      color: plum,
+      color: pine,
     ),
   );
 }

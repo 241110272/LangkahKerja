@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../models/account.dart';
+import '../models/jalur_sejahtera.dart';
 import '../models/job.dart';
 import 'career_services.dart';
 import 'job_store.dart';
@@ -13,6 +14,7 @@ import 'pdf_documents.dart';
 import 'reminders.dart';
 
 part 'community.dart';
+part 'jalur_sejahtera_store.dart';
 
 /// Observable state for the v1.3 feature set.
 ///
@@ -57,6 +59,9 @@ class FeatureStore extends ChangeNotifier {
       'learned',
       'blockedAuthors',
       'seenAlerts',
+      'growthGoals',
+      'wealthBuffers',
+      'growthReviews',
     ]) {
       if (data[key] is! Map) data[key] = <String, dynamic>{};
     }
@@ -2347,6 +2352,9 @@ class FeatureStore extends ChangeNotifier {
       'blockedAuthors',
       'seenAlerts',
       'talentCards',
+      'growthGoals',
+      'wealthBuffers',
+      'growthReviews',
     ]) {
       final value = _map(key)[uid];
       privateData[key] = value is List
@@ -2458,6 +2466,17 @@ class FeatureStore extends ChangeNotifier {
         map[uid] = (privateData[key] is List)
             ? List<dynamic>.from(privateData[key] as List)
             : <dynamic>[];
+        _data[key] = map;
+      }
+      for (final key in ['growthGoals', 'wealthBuffers', 'growthReviews']) {
+        final map = _map(key);
+        if (privateData[key] is Map) {
+          map[uid] = Map<String, dynamic>.from(privateData[key] as Map);
+        } else if (privateData[key] is List) {
+          map[uid] = List<dynamic>.from(privateData[key] as List);
+        } else {
+          map.remove(uid);
+        }
         _data[key] = map;
       }
       final cards = _map('talentCards');

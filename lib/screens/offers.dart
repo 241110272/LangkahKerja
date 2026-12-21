@@ -174,7 +174,7 @@ class _OfferCardMini extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: plum,
+                  color: pine,
                 ),
               ),
               Text(
@@ -1299,7 +1299,7 @@ class _OfferComparisonPageState extends State<OfferComparisonPage> {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: plum,
+                    color: pine,
                   ),
                 ),
               ),
@@ -1311,8 +1311,8 @@ class _OfferComparisonPageState extends State<OfferComparisonPage> {
             value: score / 100,
             minHeight: 7,
             borderRadius: BorderRadius.circular(7),
-            backgroundColor: lavender,
-            color: plum,
+            backgroundColor: sage,
+            color: pine,
           ),
           const SizedBox(height: 10),
           LabelValue('Bulanan', '${formatRupiah(offerMonthly(offer))} (kotor)'),

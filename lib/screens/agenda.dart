@@ -75,7 +75,7 @@ class AgendaPage extends StatelessWidget {
                     },
                     child: Row(
                       children: [
-                        const Icon(Icons.video_call_outlined, color: plum),
+                        const Icon(Icons.video_call_outlined, color: pine),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(

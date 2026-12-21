@@ -230,7 +230,7 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
                                       vertical: 7,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: lavender.withValues(alpha: .6),
+                                      color: sage.withValues(alpha: .6),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
@@ -238,7 +238,7 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
                                         fontSize: 11,
-                                        color: plum,
+                                        color: pine,
                                         fontWeight: FontWeight.w600,
                                         height: 1.4,
                                       ),
@@ -265,7 +265,7 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
                                 margin: const EdgeInsets.only(bottom: 8),
                                 padding: const EdgeInsets.all(11),
                                 decoration: BoxDecoration(
-                                  color: mine ? plum : Colors.white,
+                                  color: mine ? pine : Colors.white,
                                   borderRadius: BorderRadius.circular(16),
                                   border: mine ? null : Border.all(color: line),
                                 ),
@@ -309,7 +309,7 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
                                                 size: 18,
                                                 color: mine
                                                     ? Colors.white
-                                                    : plum,
+                                                    : pine,
                                               ),
                                               const SizedBox(width: 6),
                                               Flexible(
@@ -320,7 +320,7 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
                                                     fontWeight: FontWeight.w700,
                                                     color: mine
                                                         ? Colors.white
-                                                        : plum,
+                                                        : pine,
                                                   ),
                                                 ),
                                               ),

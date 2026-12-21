@@ -1,4 +1,4 @@
-# Usability Testing Kit — LangkahKerja 1.3
+# Usability Testing Kit — LangkahKerja 1.5
 
 ## Tujuan
 
@@ -23,6 +23,17 @@ Memastikan pengguna dapat menyelesaikan tugas utama sebagai **Pencari Kerja** da
 | 5 | Lintas peran | Daftar akun Pencari Kerja baru, buka lowongan yang dipasang akun perusahaan, pilih **Lamar lewat LangkahKerja**, isi nomor WhatsApp dan pesan, lalu kirim. Keluar dan masuk sebagai perusahaan pemilik lowongan. | Lamaran tercatat di akun pelamar; pelamar muncul di tab Pelamar dengan akun pengguna yang nyata; perubahan status oleh perusahaan terlihat lagi di akun pelamar. |
 | 6 | Ringkasan lowongan & dokumen | Buka detail lowongan, lihat **Ringkasan lowongan** (gaji, UMP, fleksibilitas), simpan lowongan, lalu buka Profil → **Surat lamaran** dan cari lowongan tersimpan. Di Profil, tambahkan foto 1:1 dan riwayat pekerjaan, simpan, lalu buka **Buat CV**, **Pasfoto 3×4**, dan **Progres persiapan**. | Menu Surat lamaran hanya menampilkan lowongan tersimpan dan bisa dicari; PDF terbentuk; pasfoto 3×4 mengikuti foto profil; centang Progres persiapan bertambah otomatis tanpa diklik manual. |
 | 7 | Aksesibilitas | Ulangi login dan navigasi tab pada lebar 320 px dengan ukuran teks 2×. | Tidak ada teks terpotong atau overflow; semua tombol utama dapat ditekan. |
+
+## Skenario uji v1.5 — Jalur Sejahtera
+
+| # | Peran | Tugas | Kriteria berhasil |
+|---|---|---|---|
+| 15 | Pencari Kerja | Buka Karier → Jalur Sejahtera → Tetapkan tujuan, pilih lowongan, isi target penghasilan, lalu simpan. Buka detail lowongan tujuan dan lowongan lain. | Kartu tujuan dan Rencana Tumbuh tampil; detail menjelaskan alasan cocok/tidak cocok; lowongan tanpa gaji berlabel belum dapat dibandingkan dan tidak masuk filter Sesuai tujuan. |
+| 16 | Pencari Kerja | Di Jalur Sejahtera, atur Dana Tenang, catat setoran, lalu catat penarikan. Coba tarik melebihi saldo. | Saldo dan riwayat benar; penarikan berlebih ditolak dengan pesan; perkiraan waktu diberi label perkiraan. |
+| 17 | Perusahaan | Pasang lowongan dengan gaji minimum/maksimum, beberapa tunjangan, jam kerja, dan catatan tumbuh. Coba isi maksimum lebih kecil dari minimum. | Validasi gaji tampil; lowongan tampil di pelamar dengan bagian Yang ditawarkan perusahaan dan label belum diverifikasi. |
+| 18 | Pencari Kerja | Setelah lamaran tujuan berstatus Diterima, mulai pemantauan dengan tanggal mulai 4 bulan lalu, lalu isi tinjauan pertama. | Dua tinjauan dibuat (3 dan 6 bulan); hanya tinjauan yang jatuh tempo dapat diisi; tinjauan tersimpan dan tidak memicu notifikasi push. |
+| 19 | Pencari Kerja | Masuk ulang sebagai pelamar baru atau dengan sesi tersimpan. | Tidak ada dialog pemberitahuan Forum Karier; ikon Forum tetap dapat membuka halaman Forum. |
+| 20 | Aksesibilitas v1.5 | Buka Jalur Sejahtera, lembar tujuan, Dana Tenang, dan detail lowongan dengan label kerja layak pada 320 px dan teks 2×. | Tidak ada overflow; tombol utama dapat ditekan; data tetap terpisah per akun. |
 
 ## Pertanyaan setelah setiap tugas (SEQ)
 
@@ -65,9 +76,9 @@ Tetap gunakan 10 pernyataan SUS standar setelah seluruh tugas selesai, lalu band
 
 ## Pemeriksaan heuristik & otomatis v1.3
 - Semua fitur baru memakai `ThemeData` pusat, token warna Pine/Sage/Honey, kartu, chip, dialog konfirmasi, snackbar, dan empty state yang sama.
-- Halaman baru memakai lebar konten maksimum; fitur pelamar dikelompokkan pada tab **Karier** (persiapan, tes minat, kartu kandidat), **Lowongan** (segmen Lowongan | Acara), dan **Lamaran** (penawaran, undangan, pesan); Profil tetap khusus data akun. Forum Karier diakses lewat ikon di pojok kanan atas header yang memiliki tooltip; pelamar melihat dialog pemberitahuan satu kali saat pertama membuka aplikasi (tersimpan di `langkahkerja.forum_hint.v1`).
+- Halaman baru memakai lebar konten maksimum; fitur pelamar dikelompokkan pada tab **Karier** (persiapan, tes minat, kartu kandidat), **Lowongan** (segmen Lowongan | Acara), dan **Lamaran** (penawaran, undangan, pesan); Profil tetap khusus data akun. Forum Karier diakses lewat ikon di pojok kanan atas header yang memiliki tooltip. Tidak ada dialog pemberitahuan Forum saat aplikasi dibuka atau setelah masuk.
 - Form baru memvalidasi input inline; aksi destruktif (hapus cerita, tarik undangan, batalkan acara/wawancara, tolak penawaran, hapus utas/balasan) memakai konfirmasi.
-- Uji otomatis baru: `test/features_test.dart` (skor minat, PDF, ICS, alur lintas akun tes → wawancara → pesan → penawaran, pencarian kandidat, acara/waitlist/check-in, forum, backup lintas peran, pembersihan data) dan `test/features_widget_test.dart` (pemberitahuan Forum Karier sekali untuk pelamar, navigasi fitur pelamar, detail pelamar perusahaan, serta 320 px + teks 2× untuk halaman baru).
+- Uji otomatis baru: `test/features_test.dart` (skor minat, PDF, ICS, alur lintas akun tes → wawancara → pesan → penawaran, pencarian kandidat, acara/waitlist/check-in, forum, backup lintas peran, pembersihan data) dan `test/features_widget_test.dart` (tidak ada pemberitahuan Forum saat pelamar masuk, navigasi fitur pelamar, detail pelamar perusahaan, serta 320 px + teks 2× untuk halaman baru).
 - Batas yang tetap berlaku: akun lintas peran bekerja pada perangkat/database lokal yang sama; tidak ada push lintas perangkat, moderasi lokal tersedia mulai v1.4, dan pengujian dengan peserta manusia nyata masih perlu dilakukan.
 
 ## Skenario uji v1.4

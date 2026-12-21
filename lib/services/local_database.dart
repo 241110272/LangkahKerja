@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -6,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/account.dart';
 import '../models/job.dart';
+import 'job_insight.dart';
 import 'persistence.dart';
 
 /// Account-scoped local database on top of the existing persistence layer.
@@ -22,7 +24,7 @@ class LocalDatabase {
   Future<void> _writes = Future.value();
 
   static const _sessionKey = 'langkahkerja.session.v1';
-  static const _schema = 6;
+  static const _schema = 7;
   static const _onboardingKey = 'langkahkerja.onboarding.v1';
   static const demoSeekerId = 'demo-seeker';
   static const demoEmployerId = 'demo-employer';
@@ -49,10 +51,9 @@ class LocalDatabase {
       }
     }
     final db = LocalDatabase._(prefs, store, <String, dynamic>{});
-    if (parsed != null && parsed['schema'] == _schema) {
+    if (parsed != null && const [5, 6, 7].contains(parsed['schema'])) {
       db._doc.addAll(parsed);
-    } else if (parsed != null && parsed['schema'] == 5) {
-      db._doc.addAll(parsed);
+      if (parsed['schema'] != _schema) db._upgradeTo7();
     } else if (parsed != null &&
         (parsed['schema'] == 3 || parsed['schema'] == 4)) {
       db._doc.addAll(parsed);
@@ -70,6 +71,46 @@ class LocalDatabase {
   bool get hasSeenOnboarding => prefs.getBool(_onboardingKey) == true;
 
   Future<void> completeOnboarding() => prefs.setBool(_onboardingKey, true);
+
+  /// v7 adds structured pay and fair-work facts. Existing jobs keep their
+  /// values: only unambiguous Rupiah text becomes a range, and only seeded
+  /// demo jobs receive example benefits. Real employer claims are never filled
+  /// in automatically.
+  void _upgradeTo7() {
+    _doc['schema'] = _schema;
+    _ensureStructure();
+    final demo = {for (final job in _demoJobs(DateTime.now())) job.id: job};
+    final entries = (_doc['employerJobs'] as List).whereType<Map>().toList();
+    for (var i = 0; i < entries.length; i++) {
+      final entry = entries[i];
+      final raw = entry['job'];
+      if (raw is! Map) continue;
+      try {
+        final job = Job.fromJson(Map<String, dynamic>.from(raw));
+        final enriched = job.toJson();
+        if (job.salaryMin == null) {
+          final parsed = parseMonthlyRupiah(job.salary);
+          if (parsed != null) {
+            enriched['salary_min'] = parsed.low;
+            enriched['salary_max'] = parsed.high;
+          }
+        }
+        final sample = entry['employerId'] == demoEmployerId
+            ? demo[job.id]
+            : null;
+        if (sample != null) {
+          enriched['benefits'] = sample.benefits;
+          enriched['weekly_hours'] = sample.weeklyHours;
+          enriched['growth_note'] = sample.growthNote;
+        }
+        entries[i] = {...Map<String, dynamic>.from(entry), 'job': enriched};
+      } catch (_) {
+        continue;
+      }
+    }
+    _doc['employerJobs'] = entries;
+    unawaited(flush());
+  }
 
   void _upgradeFrom3() {
     _doc['schema'] = _schema;
@@ -160,22 +201,38 @@ class LocalDatabase {
     required String requirements,
     required DateTime createdAt,
     bool remote = false,
-  }) => Job(
-    id: id,
-    title: title,
-    company: 'Ruang Digital',
-    location: location,
-    remote: remote,
-    applyInApp: true,
-    jobTypes: [type],
-    tags: tags,
-    salary: salary,
-    source: 'Perusahaan di LangkahKerja',
-    url: '',
-    description:
-        '<h3>Deskripsi pekerjaan</h3><p>$description</p><h3>Persyaratan</h3><ul>${requirements.split('; ').map((item) => '<li>$item</li>').join()}</ul>',
-    createdAt: createdAt.millisecondsSinceEpoch ~/ 1000,
-  );
+    String? growthNote,
+  }) {
+    final pay = parseMonthlyRupiah(salary);
+    return Job(
+      id: id,
+      title: title,
+      company: 'Ruang Digital',
+      location: location,
+      remote: remote,
+      applyInApp: true,
+      jobTypes: [type],
+      tags: tags,
+      salary: salary,
+      salaryMin: pay?.low,
+      salaryMax: pay?.high,
+      benefits: const [
+        'BPJS Kesehatan',
+        'BPJS Ketenagakerjaan',
+        'Cuti berbayar',
+        'Anggaran belajar',
+      ],
+      weeklyHours: 40,
+      growthNote:
+          growthNote ??
+          'Ulasan kinerja dua kali setahun dan anggaran belajar untuk keterampilan baru.',
+      source: 'Perusahaan di LangkahKerja',
+      url: '',
+      description:
+          '<h3>Deskripsi pekerjaan</h3><p>$description</p><h3>Persyaratan</h3><ul>${requirements.split('; ').map((item) => '<li>$item</li>').join()}</ul>',
+      createdAt: createdAt.millisecondsSinceEpoch ~/ 1000,
+    );
+  }
 
   List<Job> _demoJobs(DateTime now) => [
     _makeJob(
@@ -905,6 +962,9 @@ class LocalDatabase {
       'blockedAuthors',
       'seenAlerts',
       'talentCards',
+      'growthGoals',
+      'wealthBuffers',
+      'growthReviews',
     ]) {
       final map = data[key];
       if (map is Map) {
