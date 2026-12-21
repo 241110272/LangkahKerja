@@ -15,29 +15,43 @@ class _BrandOnDark extends StatelessWidget {
 class _AuthLayout extends StatelessWidget {
   const _AuthLayout({
     required this.title,
-    required this.subtitle,
+    this.showBack = false,
     required this.child,
   });
   final String title;
-  final String subtitle;
+  final bool showBack;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final form = _AuthFormPanel(
-        title: title,
-        subtitle: subtitle,
-        child: child,
-      );
+      final form = _AuthFormPanel(title: title, child: child);
       if (constraints.maxWidth < 900) {
         return Scaffold(
           body: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [const Brand(), const SizedBox(height: 28), form],
+                children: [
+                  Row(
+                    children: [
+                      if (showBack) ...[
+                        IconButton(
+                          tooltip: 'Kembali',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      const Brand(),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  form,
+                ],
               ),
             ),
           ),
@@ -68,7 +82,7 @@ class _AuthLayout extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
                     const Text(
-                      'Kerja layak, penghasilan tumbuh, karier berkembang. Temukan lowongan, tetapkan tujuan, dan kelola proses kerja dari satu tempat.',
+                      'Cari lowongan, pantau lamaran, dan kelola rekrutmen dalam satu aplikasi.',
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 15,
@@ -77,7 +91,7 @@ class _AuthLayout extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      'Satu akun untuk pencari kerja dan perusahaan.',
+                      'Satu aplikasi untuk pencari kerja dan perusahaan.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: .55),
                         fontSize: 12,
@@ -107,13 +121,8 @@ class _AuthLayout extends StatelessWidget {
 }
 
 class _AuthFormPanel extends StatelessWidget {
-  const _AuthFormPanel({
-    required this.title,
-    required this.subtitle,
-    required this.child,
-  });
+  const _AuthFormPanel({required this.title, required this.child});
   final String title;
-  final String subtitle;
   final Widget child;
 
   @override
@@ -130,12 +139,7 @@ class _AuthFormPanel extends StatelessWidget {
           color: ink,
         ),
       ),
-      const SizedBox(height: 8),
-      Text(
-        subtitle,
-        style: const TextStyle(fontSize: 13, color: muted, height: 1.55),
-      ),
-      const SizedBox(height: 24),
+      const SizedBox(height: 22),
       child,
     ],
   );
@@ -223,8 +227,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) => _AuthLayout(
     title: 'Selamat datang kembali.',
-    subtitle:
-        'Masuk untuk mencari lowongan atau mengelola lowongan perusahaanmu.',
     child: Form(
       key: formKey,
       child: Column(
@@ -326,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _DemoAccountCard(
             key: const ValueKey('demo-seeker'),
             icon: Icons.person_search_rounded,
-            role: 'Pencari Kerja',
+            role: 'Pencari kerja',
             email: LocalDatabase.demoSeekerEmail,
             onTap: () => fillDemo(LocalDatabase.demoSeekerEmail),
           ),
@@ -338,10 +340,10 @@ class _LoginScreenState extends State<LoginScreen> {
             email: LocalDatabase.demoEmployerEmail,
             onTap: () => fillDemo(LocalDatabase.demoEmployerEmail),
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Ketuk salah satu akun demo untuk mengisi email dan kata sandi (${LocalDatabase.demoPassword}), lalu tekan Masuk. Akun tersimpan di perangkat ini.',
-            style: const TextStyle(fontSize: 11, color: muted, height: 1.5),
+          const SizedBox(height: 8),
+          const Text(
+            'Ketuk akun demo untuk mengisi otomatis.',
+            style: TextStyle(fontSize: 11, color: muted),
           ),
         ],
       ),
@@ -406,7 +408,7 @@ class _DemoAccountCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.north_west_rounded, size: 17, color: muted),
+            const Icon(Icons.arrow_forward_rounded, size: 17, color: muted),
           ],
         ),
       ),
@@ -470,7 +472,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) => _AuthLayout(
     title: 'Buat akun baru.',
-    subtitle: 'Pilih jenis akun, lalu isi data yang diperlukan.',
+    showBack: true,
     child: Form(
       key: formKey,
       child: Column(
@@ -488,7 +490,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 _RoleCard(
                   key: const ValueKey('role-seeker'),
                   icon: Icons.person_search_rounded,
-                  title: 'Pencari Kerja',
+                  title: 'Pencari kerja',
                   description: 'Cari lowongan dan catat lamaran.',
                   selected: role == UserRole.seeker,
                   onTap: () => setState(() => role = UserRole.seeker),
@@ -497,7 +499,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   key: const ValueKey('role-employer'),
                   icon: Icons.business_center_outlined,
                   title: 'Perusahaan',
-                  description: 'Pasang lowongan dan catat pelamar.',
+                  description: 'Pasang lowongan dan kelola pelamar.',
                   selected: role == UserRole.employer,
                   onTap: () => setState(() => role = UserRole.employer),
                 ),

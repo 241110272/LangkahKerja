@@ -114,13 +114,8 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Pilih template pesan',
+                'Pesan cepat',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Kamu masih bisa mengedit sebelum mengirim.',
-                style: TextStyle(fontSize: 12, color: muted),
               ),
               const SizedBox(height: 8),
               for (final t in templates)
@@ -180,10 +175,15 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Pesan Rekrutmen', style: TextStyle(fontSize: 17)),
+              Text(
+                widget.title.isEmpty ? 'Pesan' : widget.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 17),
+              ),
               if (widget.subtitle.isNotEmpty)
                 Text(
-                  '${widget.title} · ${widget.subtitle}',
+                  widget.subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -208,8 +208,7 @@ class _RecruitmentChatPageState extends State<RecruitmentChatPage> {
                           child: EmptyState(
                             icon: Icons.forum_outlined,
                             title: 'Belum ada pesan',
-                            message:
-                                'Mulai percakapan tentang lamaran ini. Pesan hanya dapat dibaca olehmu dan pihak terkait lamaran.',
+                            message: 'Mulai percakapan tentang lamaran ini.',
                           ),
                         )
                       : ListView.builder(

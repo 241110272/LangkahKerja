@@ -65,24 +65,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (value) => setState(() => page = value),
                 children: const [
                   _OnboardingPage(
-                    eyebrow: 'SELAMAT DATANG DI LANGKAHKERJA',
+                    eyebrow: '',
                     title: 'Langkah kecil,\nmasa depan besar.',
                     description:
-                        'Temukan lowongan yang cocok, simpan yang menarik, dan catat setiap langkah lamaranmu dalam satu tempat yang rapi.',
+                        'Cari lowongan, simpan yang menarik, dan pantau semua lamaranmu.',
                     illustration: _DiscoverIllustration(),
                   ),
                   _OnboardingPage(
-                    eyebrow: 'SATU AKUN, DUA PERAN',
+                    eyebrow: 'SATU APLIKASI, DUA PERAN',
                     title: 'Mau cari kerja\natau cari tim?',
                     description:
-                        'Daftar sebagai Pencari Kerja untuk melamar, atau sebagai Perusahaan untuk memasang lowongan dan menemukan kandidat terbaik.',
+                        'Pilih peran sebagai pencari kerja atau perusahaan saat mendaftar.',
                     illustration: _RolesIllustration(),
                   ),
                   _OnboardingPage(
                     eyebrow: 'KERJA LAYAK, PENGHASILAN TUMBUH',
                     title: 'Langkahmu menuju\nhidup lebih sejahtera.',
                     description:
-                        'Tetapkan tujuan penghasilan, pahami apa yang ditawarkan perusahaan, susun rencana tumbuh, dan catat Dana Tenang—tetap rapi saat status lamaran berubah.',
+                        'Tetapkan target penghasilan, susun rencana tumbuh, dan catat Dana Tenang.',
                     illustration: _JourneyIllustration(),
                   ),
                 ],
@@ -153,31 +153,33 @@ class _OnboardingPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         illustration,
-        const SizedBox(height: 26),
-        Text(
-          eyebrow,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.3,
-            color: pine,
+        const SizedBox(height: 22),
+        if (eyebrow.isNotEmpty) ...[
+          Text(
+            eyebrow,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.3,
+              color: pine,
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
+          const SizedBox(height: 8),
+        ],
         Text(
           title,
           style: const TextStyle(
-            fontSize: 34,
-            height: 1.06,
-            letterSpacing: -1.6,
+            fontSize: 32,
+            height: 1.08,
+            letterSpacing: -1.4,
             fontWeight: FontWeight.w800,
             color: ink,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Text(
           description,
-          style: const TextStyle(fontSize: 14, height: 1.65, color: muted),
+          style: const TextStyle(fontSize: 14, height: 1.55, color: muted),
         ),
       ],
     ),
@@ -190,7 +192,7 @@ class _IllustrationStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 285,
+    height: 256,
     width: double.infinity,
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
@@ -393,7 +395,7 @@ class _RolesIllustration extends StatelessWidget {
       children: [
         _RolePreview(
           icon: Icons.person_search_rounded,
-          title: 'Pencari Kerja',
+          title: 'Pencari kerja',
           subtitle: 'Cari & lamar lowongan',
           accent: sage,
         ),
@@ -406,7 +408,7 @@ class _RolesIllustration extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text(
-              'terhubung dalam satu akun',
+              'dalam satu aplikasi',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
@@ -545,11 +547,6 @@ class _JourneyIllustration extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const Spacer(),
-        const Text(
-          'Kerja layak, penghasilan tumbuh, karier berkembang.',
-          style: TextStyle(color: Colors.white70, fontSize: 11),
         ),
       ],
     ),

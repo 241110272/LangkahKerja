@@ -93,7 +93,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
     if (visible && (skills.text.trim().isEmpty || roles.text.trim().isEmpty)) {
       showSnack(
         context,
-        'Isi minimal satu keterampilan dan satu peran yang dicari sebelum menampilkan kartu.',
+        'Isi minimal satu keahlian dan satu peran sebelum menampilkan kartu.',
       );
       return;
     }
@@ -117,7 +117,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
     showSnack(
       context,
       visible
-          ? 'Kartu kandidat ditampilkan di Pencarian Kandidat.'
+          ? 'Kartu kandidat ditampilkan di pencarian kandidat.'
           : 'Kartu kandidat disimpan dan disembunyikan.',
     );
   }
@@ -127,22 +127,30 @@ class _TalentCardPageState extends State<TalentCardPage> {
     listenable: features,
     builder: (context, _) {
       final pending = features.pendingTalentInviteCount as int;
-      return Scaffold(
-        appBar: AppBar(title: const Text('Kartu Kandidat')),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 880),
-            child: Form(
-              key: form,
-              child: ListView(
-                padding: pagePadding,
-                children: [
-                  const PageTitle(
-                    'Kartu Kandidat',
-                    subtitle:
-                        'Tampilkan profil singkat agar perusahaan dapat mengundangmu melamar. Kamu mengendalikan sepenuhnya apa yang terlihat.',
-                  ),
-                  const SizedBox(height: 12),
+      return PopScope(
+        canPop: !dirty,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          final navigator = Navigator.of(context);
+          final discard = await confirmAction(
+            context,
+            title: 'Buang perubahan?',
+            message: 'Perubahan kartu kandidat belum disimpan.',
+            confirmLabel: 'Buang',
+            destructive: true,
+          );
+          if (discard && mounted) navigator.pop();
+        },
+        child: Scaffold(
+          appBar: AppBar(title: const Text('Kartu kandidat')),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 880),
+              child: Form(
+                key: form,
+                child: ListView(
+                  padding: pagePadding,
+                  children: [
                   if (pending > 0) ...[
                     FilledButton.tonalIcon(
                       key: const ValueKey('open-talent-invites'),
@@ -181,7 +189,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
                         const SizedBox(height: 2),
                         Text(
                           headline.text.trim().isEmpty
-                              ? 'Headline kamu'
+                              ? 'Judul profilmu'
                               : headline.text.trim(),
                           style: const TextStyle(
                             fontSize: 13,
@@ -204,15 +212,6 @@ class _TalentCardPageState extends State<TalentCardPage> {
                               Pill(skill),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Email, nomor telepon, alamat, foto, dan riwayat lamaran tidak pernah ditampilkan.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: muted,
-                            height: 1.5,
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -224,15 +223,15 @@ class _TalentCardPageState extends State<TalentCardPage> {
                           key: const ValueKey('talent-headline'),
                           controller: headline,
                           maxLength: 80,
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) => setState(() => dirty = true),
                           decoration: const InputDecoration(
-                            labelText: 'Headline',
+                            labelText: 'Judul profil',
                             hintText:
                                 'Contoh: Mobile Developer · Flutter & Desain',
                           ),
                           validator: (v) => v?.trim().isNotEmpty == true
                               ? null
-                              : 'Isi headline.',
+                              : 'Isi judul profil.',
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
@@ -249,15 +248,16 @@ class _TalentCardPageState extends State<TalentCardPage> {
                         TextFormField(
                           controller: skills,
                           maxLength: 300,
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) => setState(() => dirty = true),
                           decoration: const InputDecoration(
-                            labelText: 'Keterampilan (pisahkan dengan koma)',
+                            labelText: 'Keahlian (pisahkan dengan koma)',
                           ),
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: roles,
                           maxLength: 200,
+                          onChanged: (_) => setState(() => dirty = true),
                           decoration: const InputDecoration(
                             labelText:
                                 'Peran yang dicari (pisahkan dengan koma)',
@@ -267,6 +267,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
                         TextFormField(
                           controller: locations,
                           maxLength: 200,
+                          onChanged: (_) => setState(() => dirty = true),
                           decoration: const InputDecoration(
                             labelText:
                                 'Lokasi yang diinginkan (pisahkan dengan koma)',
@@ -276,7 +277,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
                         const Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Mode kerja yang diinginkan',
+                            'Sistem kerja',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -342,6 +343,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
                           controller: links,
                           maxLines: 2,
                           maxLength: 600,
+                          onChanged: (_) => setState(() => dirty = true),
                           decoration: const InputDecoration(
                             labelText:
                                 'Tautan portofolio (satu per baris, opsional)',
@@ -353,14 +355,14 @@ class _TalentCardPageState extends State<TalentCardPage> {
                           key: const ValueKey('talent-visible'),
                           contentPadding: EdgeInsets.zero,
                           title: const Text(
-                            'Tampilkan kartu di Pencarian Kandidat',
+                            'Tampilkan di pencarian kandidat',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           subtitle: const Text(
-                            'Jika dimatikan, kartu disembunyikan dan undangan yang masih menunggu ditarik.',
+                            'Jika dimatikan, undangan yang menunggu ditarik.',
                             style: TextStyle(fontSize: 11),
                           ),
                           value: visible,
@@ -385,6 +387,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
             ),
           ),
         ),
+        ),
       );
     },
   );
@@ -400,20 +403,14 @@ class TalentInvitationsPage extends StatelessWidget {
     builder: (context, _) {
       final invites = store.features.talentInvitesForSeeker;
       return FeatureScaffold(
-        title: 'Undangan Melamar',
+        title: 'Undangan melamar',
         children: [
-          const PageTitle(
-            'Undangan Melamar',
-            subtitle:
-                'Perusahaan mengundangmu melamar ke lowongan mereka. Menerima undangan tetap membuka lembar Lamar yang biasa.',
-          ),
-          const SizedBox(height: 12),
           if (invites.isEmpty)
             const EmptyState(
               icon: Icons.mail_outline_rounded,
               title: 'Belum ada undangan',
               message:
-                  'Aktifkan Kartu Kandidat agar perusahaan dapat menemukan dan mengundangmu melamar.',
+                  'Aktifkan Kartu kandidat agar perusahaan dapat mengundangmu.',
             )
           else
             for (final invite in invites)
@@ -602,18 +599,23 @@ class _TalentSearchPageState extends State<TalentSearchPage> {
       final sent =
           features.talentInvitesForEmployer as List<Map<String, dynamic>>;
       return FeatureScaffold(
-        title: 'Pencarian Kandidat',
+        title: 'Pencarian kandidat',
         children: [
-          PageTitle(
-            'Pencarian Kandidat',
-            subtitle:
-                'Temukan pelamar yang mengaktifkan Kartu Kandidat, lalu undang mereka melamar.',
-            trailing: TextButton(
-              onPressed: () => setState(() => showSent = !showSent),
-              child: Text(
-                showSent ? 'Cari kandidat' : 'Undangan (${sent.length})',
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Cari'),
+                selected: !showSent,
+                onSelected: (_) => setState(() => showSent = false),
               ),
-            ),
+              ChoiceChip(
+                label: Text('Undangan (${sent.length})'),
+                selected: showSent,
+                onSelected: (_) => setState(() => showSent = true),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           if (showSent) ..._buildSent(sent) else ..._buildSearch(cards),
@@ -640,7 +642,7 @@ class _TalentSearchPageState extends State<TalentSearchPage> {
         controller: search,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          hintText: 'Cari peran, keterampilan, atau headline',
+          hintText: 'Cari peran, keahlian, atau judul profil',
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: search.text.isEmpty
               ? null
@@ -688,8 +690,7 @@ class _TalentSearchPageState extends State<TalentSearchPage> {
         const EmptyState(
           icon: Icons.person_search_outlined,
           title: 'Belum ada kandidat yang cocok',
-          message:
-              'Ubah filter atau kata kunci. Kandidat hanya muncul jika mereka mengaktifkan Kartu Kandidat.',
+          message: 'Ubah kata kunci atau filter pencarian.',
         )
       else
         for (final card in cards)
@@ -706,8 +707,7 @@ class _TalentSearchPageState extends State<TalentSearchPage> {
         EmptyState(
           icon: Icons.mail_outline_rounded,
           title: 'Belum ada undangan terkirim',
-          message:
-              'Cari kandidat di tab Pencarian Kandidat lalu kirim undangan melamar.',
+          message: 'Pilih kandidat di daftar kandidat untuk mengirim undangan.',
         ),
       ];
     }

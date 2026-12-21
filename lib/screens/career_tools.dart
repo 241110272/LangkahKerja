@@ -10,6 +10,7 @@ import '../services/image_tools.dart';
 import '../services/job_store.dart';
 import '../services/pdf_documents.dart';
 import '../theme.dart';
+import '../widgets/feature_ui.dart';
 import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
 
@@ -61,32 +62,19 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
           store.currentUser!.email,
         if (store.address.trim().isNotEmpty) store.address.trim(),
       ].join(' · ');
-      return Scaffold(
-        appBar: AppBar(title: const Text('Buat CV')),
-        body: ListView(
-          padding: pagePadding,
-          children: [
-            const PageTitle(
-              'CV otomatis dari profilmu.',
-              subtitle: 'Data diambil dari Profil. Tidak perlu mengetik ulang.',
-            ),
-            const SizedBox(height: 14),
-            const InfoNotice(
-              icon: Icons.picture_as_pdf_outlined,
-              text:
-                  'CV dibuat sebagai PDF formal dengan huruf Times New Roman 12 pt, lalu siap dibagikan atau disimpan.',
-            ),
-            const SizedBox(height: 14),
-            if (store.workHistory.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: InfoNotice(
-                  icon: Icons.work_outline_rounded,
-                  tone: BadgeTone.honey,
-                  text:
-                      'Belum ada riwayat pekerjaan. Tambahkan di Profil agar CV menampilkan pengalaman kerjamu.',
-                ),
+      return FeatureScaffold(
+        title: 'Buat CV',
+        children: [
+          if (store.workHistory.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: InfoNotice(
+                icon: Icons.work_outline_rounded,
+                tone: BadgeTone.honey,
+                text:
+                    'Belum ada riwayat pekerjaan. Tambahkan di Profil agar CV lebih lengkap.',
               ),
+            ),
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,7 +144,7 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
                   ],
                   if (store.skills.trim().isNotEmpty) ...[
                     const SizedBox(height: 14),
-                    const _PreviewHeading('KETERAMPILAN'),
+                    const _PreviewHeading('KEAHLIAN'),
                     const SizedBox(height: 4),
                     Text(
                       store.skills.trim(),
@@ -170,7 +158,7 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
             TextButton.icon(
               onPressed: () => Navigator.pop(context),
               icon: const Icon(Icons.edit_outlined, size: 17),
-              label: const Text('Perbarui data di Profil'),
+              label: const Text('Edit profil'),
             ),
             const SizedBox(height: 4),
             FilledButton.icon(
@@ -182,7 +170,6 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
               ),
             ),
           ],
-        ),
       );
     },
   );
@@ -256,43 +243,28 @@ class _CoverLetterBuilderPageState extends State<CoverLetterBuilderPage> {
               .toList()
             ..sort((a, b) => (b.createdAt ?? 0).compareTo(a.createdAt ?? 0));
       final totalSaved = store.saved.length;
-      return Scaffold(
-        appBar: AppBar(title: const Text('Surat lamaran')),
-        body: ListView(
-          padding: pagePadding,
-          children: [
-            const PageTitle(
-              'Surat lamaran dari lowongan tersimpan.',
-              subtitle:
-                  'Pilih lowongan yang kamu simpan, lalu buat surat lamaran PDF otomatis dari data profilmu.',
-            ),
-            const SizedBox(height: 14),
-            const InfoNotice(
-              icon: Icons.auto_awesome_outlined,
-              text:
-                  'Surat dilengkapi tanggal, nama dan alamat perusahaan, posisi yang dilamar, serta tanda tangan namamu. Format Times New Roman 12 pt.',
-            ),
-            const SizedBox(height: 14),
-            if (store.name.trim().isEmpty ||
-                store.address.trim().isEmpty ||
-                store.phone.trim().isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: InfoNotice(
-                  icon: Icons.person_outline_rounded,
-                  tone: BadgeTone.honey,
-                  text:
-                      'Lengkapi nama, nomor telepon, dan alamat di Profil agar surat lamaran terlihat lebih lengkap.',
-                ),
+      return FeatureScaffold(
+        title: 'Surat lamaran',
+        children: [
+          if (store.name.trim().isEmpty ||
+              store.address.trim().isEmpty ||
+              store.phone.trim().isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: InfoNotice(
+                icon: Icons.person_outline_rounded,
+                tone: BadgeTone.honey,
+                text: 'Lengkapi nama, telepon, dan alamat di Profil.',
               ),
-            if (totalSaved == 0)
-              const EmptyState(
-                icon: Icons.bookmark_border_rounded,
-                title: 'Belum ada lowongan tersimpan',
-                message:
-                    'Simpan lowongan yang ingin dilamar dari halaman Lowongan. Lowongan tersimpan akan muncul di sini untuk dibuatkan surat lamaran.',
-              )
-            else ...[
+            ),
+          if (totalSaved == 0)
+            const EmptyState(
+              icon: Icons.bookmark_border_rounded,
+              title: 'Belum ada lowongan tersimpan',
+              message:
+                  'Simpan lowongan terlebih dahulu untuk membuat surat lamaran.',
+            )
+          else ...[
               TextField(
                 key: const ValueKey('letter-search'),
                 controller: search,
@@ -387,7 +359,7 @@ class _CoverLetterBuilderPageState extends State<CoverLetterBuilderPage> {
                               label: Text(
                                 busyJobId == job.id
                                     ? 'Menyiapkan PDF...'
-                                    : 'Generate surat lamaran',
+                                    : 'Buat surat lamaran',
                               ),
                             ),
                           ),
@@ -397,7 +369,6 @@ class _CoverLetterBuilderPageState extends State<CoverLetterBuilderPage> {
                   ),
             ],
           ],
-        ),
       );
     },
   );
@@ -458,7 +429,7 @@ class _Photo3x4PageState extends State<Photo3x4Page> {
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(
         ShareParams(
-          title: 'Pasfoto 3x4',
+          title: 'Pasfoto 3×4',
           files: [
             XFile.fromData(
               bytes,
@@ -480,78 +451,64 @@ class _Photo3x4PageState extends State<Photo3x4Page> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Pasfoto 3×4')),
-    body: ListView(
-      padding: pagePadding,
-      children: [
-        const PageTitle(
-          'Pasfoto 3×4 otomatis.',
-          subtitle: 'Dibuat dari foto profil 1:1 yang tersimpan di Profilmu.',
-        ),
-        const SizedBox(height: 14),
-        if (widget.store.profilePhoto.trim().isEmpty)
-          EmptyState(
-            icon: Icons.portrait_outlined,
-            title: 'Belum ada foto profil',
-            message:
-                'Tambahkan foto profil 1:1 di halaman Profil terlebih dahulu. Pasfoto 3×4 akan dibuat otomatis dari foto tersebut.',
-            actionLabel: 'Kembali ke Profil',
-            onAction: () => Navigator.pop(context),
-          )
-        else if (busy)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 56),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
-          )
-        else if (failed || outputBytes == null)
-          EmptyState(
-            icon: Icons.broken_image_outlined,
-            title: 'Foto belum dapat diproses',
-            message: 'Coba ganti foto profil 1:1 di halaman Profil.',
-            actionLabel: 'Kembali',
-            onAction: () => Navigator.pop(context),
-          )
-        else ...[
-          const InfoNotice(
-            icon: Icons.lock_outline_rounded,
-            text:
-                'Foto diproses di perangkat. Tidak dikirim ke server atau disimpan ke akun.',
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: Container(
-              width: 210,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: line),
-              ),
-              child: AspectRatio(
-                aspectRatio: 3 / 4,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.memory(outputBytes!, fit: BoxFit.cover),
-                ),
+  Widget build(BuildContext context) => FeatureScaffold(
+    title: 'Pasfoto 3×4',
+    children: [
+      if (widget.store.profilePhoto.trim().isEmpty)
+        EmptyState(
+          icon: Icons.portrait_outlined,
+          title: 'Belum ada foto profil',
+          message: 'Tambahkan foto di halaman Profil untuk membuat pasfoto 3×4.',
+          actionLabel: 'Kembali ke Profil',
+          onAction: () => Navigator.pop(context),
+        )
+      else if (busy)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 56),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+        )
+      else if (failed || outputBytes == null)
+        EmptyState(
+          icon: Icons.broken_image_outlined,
+          title: 'Foto belum dapat diproses',
+          message: 'Coba ganti foto di halaman Profil.',
+          actionLabel: 'Kembali',
+          onAction: () => Navigator.pop(context),
+        )
+      else ...[
+        const SizedBox(height: 8),
+        Center(
+          child: Container(
+            width: 210,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: line),
+            ),
+            child: AspectRatio(
+              aspectRatio: 3 / 4,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.memory(outputBytes!, fit: BoxFit.cover),
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            key: const ValueKey('share-photo'),
-            onPressed: _share,
-            icon: const Icon(Icons.ios_share_outlined, size: 18),
-            label: const Text('Bagikan / simpan pasfoto'),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Hasil berupa PNG rasio 3:4 (600×800 piksel). Atur ukuran fisik 3×4 cm saat mencetak bila dibutuhkan.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, height: 1.5, color: muted),
-          ),
-        ],
+        ),
+        const SizedBox(height: 18),
+        FilledButton.icon(
+          key: const ValueKey('share-photo'),
+          onPressed: _share,
+          icon: const Icon(Icons.ios_share_outlined, size: 18),
+          label: const Text('Bagikan / simpan pasfoto'),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'PNG rasio 3:4 (600×800 piksel).',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11, height: 1.5, color: muted),
+        ),
       ],
-    ),
+    ],
   );
 }

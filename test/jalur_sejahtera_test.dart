@@ -336,7 +336,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tujuan aktif'), findsOneWidget);
     expect(find.textContaining('Rp 10.000.000'), findsWidgets);
-    expect(find.text('Rencana Tumbuh'), findsOneWidget);
+    expect(find.text('Rencana tumbuh'), findsOneWidget);
 
     await tester.dragUntilVisible(
       find.byKey(const ValueKey('set-wealth-target')),

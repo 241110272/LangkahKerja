@@ -75,10 +75,12 @@ class JobCard extends StatelessWidget {
           (match.score ?? 0) > 0 &&
           store.skills.trim().isNotEmpty)
         Pill(match.label),
-      if (job.jobTypes.isNotEmpty) Pill(job.jobTypes.first),
-      ...match.unique
-          .take(compact ? 1 : 2)
-          .map((tag) => Pill(tag, warm: false)),
+      if (job.jobTypes.isNotEmpty)
+        Pill(job.jobTypes.first)
+      else if (match.unique.isNotEmpty)
+        Pill(match.unique.first),
+      if (!compact && job.jobTypes.isNotEmpty && match.unique.isNotEmpty)
+        Pill(match.unique.first),
       if (job.demo) const StatusBadge('Contoh', tone: BadgeTone.honey),
       if (status != null) StatusBadge(status.label),
     ];
@@ -173,20 +175,20 @@ class JobCard extends StatelessWidget {
                     ),
                 ],
               ),
-              if (tags.isNotEmpty) ...[
-                const SizedBox(height: 11),
-                Wrap(spacing: 6, runSpacing: 6, children: tags),
-              ],
               if (job.salary != null) ...[
-                const SizedBox(height: 9),
+                const SizedBox(height: 10),
                 Text(
                   job.salary!,
                   style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
                     color: pine,
                   ),
                 ),
+              ],
+              if (tags.isNotEmpty) ...[
+                SizedBox(height: job.salary != null ? 8 : 11),
+                Wrap(spacing: 6, runSpacing: 6, children: tags),
               ],
               if (!compact && followUp != null) ...[
                 const SizedBox(height: 10),
@@ -213,7 +215,7 @@ class JobCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Agenda: ${_agendaText(context, followUp)}${followUp.isBefore(DateTime.now()) ? ' · sudah lewat' : ''}',
+                          '${_agendaText(context, followUp)}${followUp.isBefore(DateTime.now()) ? ' · terlewat' : ''}',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -236,15 +238,14 @@ class JobCard extends StatelessWidget {
 }
 
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.warm = false});
+  const Pill(this.text, {super.key});
   final String text;
-  final bool warm;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: warm ? honey.withValues(alpha: .55) : sage,
+      color: sage,
       borderRadius: BorderRadius.circular(8),
     ),
     child: Text(

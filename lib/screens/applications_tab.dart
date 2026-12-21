@@ -84,11 +84,27 @@ class ApplicationsTabState extends State<ApplicationsTab> {
         key: const PageStorageKey('lamaran-tab'),
         padding: pagePadding,
         children: [
-          const PageTitle(
-            'Lamaran',
-            subtitle: 'Catat dan pantau proses lamaranmu di satu tempat.',
+          const PageTitle('Lamaran'),
+          const SizedBox(height: 14),
+          AppSegmentedControl<bool>(
+            key: const ValueKey('applications-saved-switch'),
+            segments: const [
+              ButtonSegment(
+                value: true,
+                label: Text('Lamaran'),
+                icon: Icon(Icons.assignment_outlined, size: 18),
+              ),
+              ButtonSegment(
+                value: false,
+                label: Text('Tersimpan'),
+                icon: Icon(Icons.bookmark_outline_rounded, size: 18),
+              ),
+            ],
+            selected: {showApplications},
+            onSelectionChanged: (selection) =>
+                setState(() => showApplications = selection.first),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (showApplications) ...[
             Row(
               children: [
@@ -123,7 +139,7 @@ class ApplicationsTabState extends State<ApplicationsTab> {
               runSpacing: 4,
               children: [
                 TextButton.icon(
-                  icon: const Icon(Icons.bar_chart_rounded),
+                  icon: const Icon(Icons.bar_chart_rounded, size: 18),
                   onPressed: () =>
                       pushFeature(context, StatisticsPage(store: store)),
                   label: const Text('Statistik'),
@@ -137,7 +153,7 @@ class ApplicationsTabState extends State<ApplicationsTab> {
                     ),
                   ),
                   icon: const Icon(Icons.request_quote_outlined, size: 18),
-                  label: const Text('Penawaran Kerja'),
+                  label: const Text('Penawaran kerja'),
                 ),
                 if (pendingInvites > 0)
                   TextButton.icon(
@@ -149,38 +165,16 @@ class ApplicationsTabState extends State<ApplicationsTab> {
                       ),
                     ),
                     icon: const Icon(Icons.mail_outline_rounded, size: 18),
-                    label: Text('Undangan Melamar ($pendingInvites)'),
+                    label: Text('Undangan melamar ($pendingInvites)'),
                   ),
               ],
             ),
-            const SizedBox(height: 8),
-          ],
-          AppSegmentedControl<bool>(
-            key: const ValueKey('applications-saved-switch'),
-            segments: const [
-              ButtonSegment(
-                value: true,
-                label: Text('Lamaran'),
-                icon: Icon(Icons.assignment_outlined, size: 18),
-              ),
-              ButtonSegment(
-                value: false,
-                label: Text('Tersimpan'),
-                icon: Icon(Icons.bookmark_outline_rounded, size: 18),
-              ),
-            ],
-            selected: {showApplications},
-            onSelectionChanged: (selection) =>
-                setState(() => showApplications = selection.first),
-          ),
-          const SizedBox(height: 14),
-          if (showApplications) ...[
+            const SizedBox(height: 10),
             if (!hasApplications)
               EmptyState(
                 icon: Icons.work_outline_rounded,
                 title: 'Belum ada lamaran',
-                message:
-                    'Lowongan yang sedang atau sudah kamu lamar bisa dicatat di sini beserta status dan catatannya.',
+                message: 'Catat status dan progres lamaranmu di sini.',
                 actionLabel: 'Cari lowongan',
                 onAction: widget.onBrowseJobs,
               )
@@ -254,26 +248,29 @@ class ApplicationsTabState extends State<ApplicationsTab> {
               EmptyState(
                 icon: Icons.bookmarks_outlined,
                 title: 'Belum ada lowongan tersimpan',
-                message:
-                    'Tekan ikon simpan pada lowongan yang menarik agar mudah dibuka lagi nanti.',
+                message: 'Simpan lowongan yang menarik untuk dibuka lagi nanti.',
                 actionLabel: 'Cari lowongan',
                 onAction: widget.onBrowseJobs,
               )
             else ...[
-              SectionHeader('${savedJobs.length} lowongan tersimpan'),
+              SectionHeader(
+                '${savedJobs.length} lowongan tersimpan',
+                action: savedJobs.length >= 2
+                    ? TextButton.icon(
+                        onPressed: () =>
+                            pushFeature(context, CompareJobs(store: store)),
+                        icon: const Icon(Icons.compare_arrows, size: 18),
+                        label: const Text('Bandingkan'),
+                      )
+                    : null,
+              ),
               if (savedJobs.length == 1)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
+                  padding: EdgeInsets.only(top: 6),
                   child: Text(
-                    "Simpan satu posisi lagi untuk membandingkan keduanya.",
+                    'Simpan satu lowongan lagi untuk membandingkan.',
+                    style: AppText.caption,
                   ),
-                ),
-              if (savedJobs.length >= 2)
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      pushFeature(context, CompareJobs(store: store)),
-                  icon: const Icon(Icons.compare_arrows),
-                  label: const Text('Bandingkan lowongan'),
                 ),
               const SizedBox(height: 10),
               for (final job in savedJobs)

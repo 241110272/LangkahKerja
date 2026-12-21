@@ -11,7 +11,6 @@ import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
 import 'career_tools.dart';
-import 'jalur_sejahtera.dart';
 import 'data_privacy.dart';
 
 class ProfileTab extends StatefulWidget {
@@ -135,6 +134,7 @@ class _ProfileTabState extends State<ProfileTab> {
         workHistory[index] = result;
       }
     });
+    await _saveProfile();
   }
 
   Uint8List? get _photoBytes {
@@ -155,17 +155,22 @@ class _ProfileTabState extends State<ProfileTab> {
     builder: (context, _) {
       final photo = _photoBytes;
       final displayName = store.name.trim().isEmpty
-          ? (auth.user?.name ?? 'Pencari Kerja')
+          ? (auth.user?.name ?? 'Pencari kerja')
           : store.name.trim();
+      final filledCount = [
+        store.name,
+        store.phone,
+        store.address,
+        store.summary,
+        store.education,
+        store.skills,
+      ].where((value) => value.trim().isNotEmpty).length;
       return ListView(
         key: const PageStorageKey('profil-tab'),
         padding: pagePadding,
         children: [
-          const PageTitle(
-            'Profil',
-            subtitle: 'Lengkapi datamu untuk CV, surat lamaran, dan pasfoto.',
-          ),
-          const SizedBox(height: 16),
+          const PageTitle('Profil'),
+          const SizedBox(height: 14),
           AppCard(
             child: Column(
               children: [
@@ -207,7 +212,7 @@ class _ProfileTabState extends State<ProfileTab> {
                           ),
                           const SizedBox(height: 8),
                           const StatusBadge(
-                            'Pencari Kerja',
+                            'Pencari kerja',
                             tone: BadgeTone.neutral,
                           ),
                         ],
@@ -215,7 +220,32 @@ class _ProfileTabState extends State<ProfileTab> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Kelengkapan profil',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$filledCount/6',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: pine,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                AppProgressBar(value: filledCount / 6),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
@@ -224,7 +254,11 @@ class _ProfileTabState extends State<ProfileTab> {
                         onPressed: photoBusy ? null : _pickPhoto,
                         icon: const Icon(Icons.photo_camera_outlined, size: 18),
                         label: Text(
-                          photoBusy ? 'Memproses...' : 'Foto profil 1:1',
+                          photoBusy
+                              ? 'Memproses...'
+                              : photo == null
+                              ? 'Tambah foto'
+                              : 'Ubah foto',
                         ),
                       ),
                     ),
@@ -238,19 +272,11 @@ class _ProfileTabState extends State<ProfileTab> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Foto ini dipakai otomatis untuk membuat pasfoto 3×4.',
-                  style: TextStyle(fontSize: 11, color: muted),
-                ),
               ],
             ),
           ),
           const SizedBox(height: 22),
-          const SectionHeader(
-            'Data pelamar',
-            subtitle: 'Dipakai otomatis untuk CV dan surat lamaran PDF.',
-          ),
+          const SectionHeader('Data profil'),
           const SizedBox(height: 10),
           AppCard(
             child: Column(
@@ -316,10 +342,9 @@ class _ProfileTabState extends State<ProfileTab> {
                   maxLines: 2,
                   maxLength: 500,
                   decoration: const InputDecoration(
-                    labelText: 'Minat & keterampilan',
-                    hintText: 'Flutter, Desain, Marketing',
-                    helperText:
-                        'Pisahkan dengan koma. Dipakai juga untuk filter lowongan.',
+                    labelText: 'Keahlian',
+                    hintText: 'Flutter, Desain, Pemasaran',
+                    helperText: 'Pisahkan dengan koma.',
                     prefixIcon: Icon(Icons.auto_awesome_outlined),
                   ),
                 ),
@@ -339,7 +364,6 @@ class _ProfileTabState extends State<ProfileTab> {
           const SizedBox(height: 16),
           SectionHeader(
             'Riwayat pekerjaan',
-            subtitle: 'Tampil di CV dan memperkuat surat lamaran.',
             action: TextButton.icon(
               onPressed: () => _editWork(),
               icon: const Icon(Icons.add_rounded, size: 17),
@@ -348,11 +372,12 @@ class _ProfileTabState extends State<ProfileTab> {
           ),
           const SizedBox(height: 8),
           if (workHistory.isEmpty)
-            const InfoNotice(
-              icon: Icons.work_outline_rounded,
-              tone: BadgeTone.honey,
-              text:
-                  'Belum ada riwayat pekerjaan. Tambahkan pengalaman kerja atau magang agar CV lebih lengkap.',
+            const AppCard(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'Belum ada riwayat pekerjaan.',
+                style: AppText.caption,
+              ),
             )
           else
             AppCard(
@@ -381,8 +406,10 @@ class _ProfileTabState extends State<ProfileTab> {
                       onTap: () => _editWork(index: index),
                       trailing: IconButton(
                         tooltip: 'Hapus riwayat pekerjaan',
-                        onPressed: () =>
-                            setState(() => workHistory.removeAt(index)),
+                        onPressed: () async {
+                          setState(() => workHistory.removeAt(index));
+                          await _saveProfile();
+                        },
                         icon: const Icon(
                           Icons.delete_outline_rounded,
                           size: 20,
@@ -404,69 +431,56 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
           ),
           const SizedBox(height: 22),
-          const SectionHeader(
-            'Siapkan lamaran',
-            subtitle: 'Otomatis dari data profil di atas.',
-          ),
+          const SectionHeader('Dokumen lamaran'),
           const SizedBox(height: 10),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
-                _ToolTile(
+                MenuTile(
                   icon: Icons.description_outlined,
                   title: 'Buat CV',
-                  subtitle: 'PDF formal Times New Roman dari profil',
+                  subtitle: 'Format PDF dari profil',
                   onTap: () => _open(ResumeBuilderPage(store: store)),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                _ToolTile(
+                const Divider(indent: 66, endIndent: 16),
+                MenuTile(
                   icon: Icons.mail_outline_rounded,
                   title: 'Surat lamaran',
-                  subtitle: 'Generate PDF untuk lowongan yang dipilih',
+                  subtitle: 'PDF untuk lowongan tersimpan',
                   onTap: () => _open(CoverLetterBuilderPage(store: store)),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                _ToolTile(
+                const Divider(indent: 66, endIndent: 16),
+                MenuTile(
                   icon: Icons.portrait_outlined,
                   title: 'Pasfoto 3×4',
-                  subtitle: 'Otomatis dari foto profil 1:1',
+                  subtitle: 'Dari foto profil',
                   onTap: () => _open(Photo3x4Page(store: store)),
-                ),
-                const Divider(indent: 16, endIndent: 16),
-                _ToolTile(
-                  icon: Icons.help_outline,
-                  title: 'Pusat bantuan',
-                  subtitle: 'Cari panduan dan pertanyaan umum',
-                  onTap: () => _open(const HelpPage()),
-                ),
-                const Divider(indent: 16, endIndent: 16),
-                _ToolTile(
-                  icon: Icons.trending_up_rounded,
-                  title: 'Jalur Sejahtera',
-                  subtitle: 'Tujuan, rencana tumbuh, dan Dana Tenang',
-                  onTap: () => _open(JalurSejahteraPage(store: store)),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 22),
-          const SectionHeader('Data & akun'),
+          const SectionHeader('Akun & bantuan'),
           const SizedBox(height: 10),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: ListTile(
-              leading: const Icon(Icons.folder_copy_outlined),
-              title: const Text(
-                'Data & privasi',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              ),
-              subtitle: const Text(
-                'Cadangan, ekspor, dan hapus data akun',
-                style: TextStyle(fontSize: 12),
-              ),
-              trailing: const Icon(Icons.chevron_right, size: 20, color: muted),
-              onTap: () => _open(DataPrivacyPage(store: store)),
+            child: Column(
+              children: [
+                MenuTile(
+                  icon: Icons.folder_copy_outlined,
+                  title: 'Data & privasi',
+                  subtitle: 'Cadangan, ekspor, dan hapus data',
+                  onTap: () => _open(DataPrivacyPage(store: store)),
+                ),
+                const Divider(indent: 66, endIndent: 16),
+                MenuTile(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Pusat bantuan',
+                  subtitle: 'Panduan & pertanyaan umum',
+                  onTap: () => _open(const HelpPage()),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),
@@ -587,27 +601,4 @@ class _WorkEntrySheetState extends State<_WorkEntrySheet> {
   );
 }
 
-class _ToolTile extends StatelessWidget {
-  const _ToolTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(
-      title,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-    ),
-    subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-    trailing: const Icon(Icons.chevron_right, size: 20, color: muted),
-    onTap: onTap,
-  );
-}

@@ -40,21 +40,18 @@ class _OffersPageState extends State<OffersPage> {
           .where((o) => o['status'] != 'withdrawn' && o['status'] != 'expired')
           .toList();
       return FeatureScaffold(
-        title: 'Penawaran Kerja',
-        children: [
-          PageTitle(
-            'Penawaran Kerja',
-            subtitle: 'Bandingkan penawaran dan siapkan langkah negosiasi.',
-            trailing: TextButton.icon(
-              onPressed: () => pushFeature(
-                context,
-                OfferFormPage(store: store, external: true),
-              ),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Catat'),
+        title: 'Penawaran kerja',
+        actions: [
+          TextButton.icon(
+            onPressed: () => pushFeature(
+              context,
+              OfferFormPage(store: store, external: true),
             ),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Catat'),
           ),
-          const SizedBox(height: 12),
+        ],
+        children: [
           if (active.length >= 2) ...[
             SizedBox(
               width: double.infinity,
@@ -72,7 +69,7 @@ class _OffersPageState extends State<OffersPage> {
               icon: Icons.request_quote_outlined,
               title: 'Belum ada penawaran kerja',
               message:
-                  'Penawaran dari perusahaan lewat LangkahKerja akan muncul di sini. Kamu juga bisa mencatat penawaran dari luar aplikasi untuk dibandingkan.',
+                  'Penawaran dari perusahaan atau catatan pribadi tampil di sini.',
               actionLabel: 'Catat penawaran luar',
               onAction: () => pushFeature(
                 context,
@@ -97,12 +94,6 @@ class _OffersPageState extends State<OffersPage> {
               const SizedBox(height: 10),
             ],
           ],
-          const SizedBox(height: 6),
-          const InfoNotice(
-            icon: Icons.info_outline_rounded,
-            text:
-                'Nilai yang dihitung adalah perkiraan kotor sebelum pajak. Bandingkan juga benefit dan prospek kerja, bukan hanya angka.',
-          ),
         ],
       );
     },
@@ -369,7 +360,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
     child: Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.external ? 'Catat Penawaran Luar' : 'Kirim Penawaran Kerja',
+          widget.external ? 'Catat penawaran luar' : 'Kirim penawaran kerja',
         ),
       ),
       body: Center(
@@ -383,14 +374,13 @@ class _OfferFormPageState extends State<OfferFormPage> {
                 if (widget.external)
                   const InfoNotice(
                     icon: Icons.lock_outline_rounded,
-                    text:
-                        'Penawaran luar hanya tersimpan untukmu dan dipakai sebagai pembanding. Perusahaan tidak dapat melihatnya.',
+                    text: 'Hanya tersimpan untukmu sebagai pembanding.',
                   )
                 else
                   InfoNotice(
                     icon: Icons.person_outline_rounded,
                     text:
-                        'Dikirim kepada ${widget.applicant?['candidateName'] ?? 'pelamar'} untuk posisi ${widget.applicant?['jobTitle'] ?? ''}.',
+                        'Dikirim kepada ${widget.applicant?['candidateName'] ?? 'pelamar'} untuk ${widget.applicant?['jobTitle'] ?? ''}.',
                   ),
                 const SizedBox(height: 12),
                 AppCard(
@@ -407,7 +397,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
                         validator: (v) =>
                             v?.trim().isNotEmpty == true ? null : 'Isi posisi.',
                       ),
-                      if (widget.external)
+                      const SizedBox(height: 10),
+                      if (widget.external) ...[
                         TextFormField(
                           key: const ValueKey('offer-company'),
                           controller: company,
@@ -420,6 +411,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
                               ? null
                               : 'Isi nama perusahaan.',
                         ),
+                        const SizedBox(height: 10),
+                      ],
                       TextFormField(
                         key: const ValueKey('offer-base'),
                         controller: baseSalary,
@@ -477,7 +470,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
                         maxLength: 400,
                         onChanged: (_) => setState(() => dirty = true),
                         decoration: const InputDecoration(
-                          labelText: 'Benefit (pisahkan dengan koma)',
+                          labelText: 'Tunjangan lain (pisahkan dengan koma)',
                           hintText: 'Asuransi kesehatan, BPJS, Laptop',
                         ),
                       ),
@@ -548,28 +541,31 @@ class _OfferFormPageState extends State<OfferFormPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Penilaian pribadi (untuk perbandingan)',
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
-                      const SizedBox(height: 6),
-                      RatingSelector(
-                        label: 'Prospek pengembangan karier',
-                        value: growthRating,
-                        onChanged: (v) => setState(() {
-                          growthRating = v;
-                          dirty = true;
-                        }),
-                      ),
-                      RatingSelector(
-                        label: 'Kenyamanan lokasi / komuter',
-                        value: locationRating,
-                        onChanged: (v) => setState(() {
-                          locationRating = v;
-                          dirty = true;
-                        }),
-                      ),
+                      if (widget.external) ...[
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Penilaian pribadi (untuk perbandingan)',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                        const SizedBox(height: 6),
+                        RatingSelector(
+                          label: 'Prospek pengembangan karier',
+                          value: growthRating,
+                          onChanged: (v) => setState(() {
+                            growthRating = v;
+                            dirty = true;
+                          }),
+                        ),
+                        RatingSelector(
+                          label: 'Kenyamanan lokasi / perjalanan',
+                          value: locationRating,
+                          onChanged: (v) => setState(() {
+                            locationRating = v;
+                            dirty = true;
+                          }),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
                       TextFormField(
                         controller: notes,
                         maxLines: 3,
@@ -730,7 +726,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
           .firstOrNull;
       if (offer == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Penawaran Kerja')),
+          appBar: AppBar(title: const Text('Penawaran kerja')),
           body: const EmptyState(
             icon: Icons.request_quote_outlined,
             title: 'Penawaran tidak ditemukan',
@@ -747,7 +743,7 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
           .toList();
       final canRespond = status == 'sent';
       return FeatureScaffold(
-        title: 'Detail Penawaran',
+        title: 'Detail penawaran',
         children: [
           AppCard(
             child: Column(
@@ -799,9 +795,9 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
                   'Total tahunan',
                   '${formatRupiah(offerAnnual(offer))} (sebelum pajak)',
                 ),
-                LabelValue('Mode kerja', '${offer['workMode'] ?? '-'}'),
+                LabelValue('Sistem kerja', '${offer['workMode'] ?? '-'}'),
                 LabelValue(
-                  'Benefit',
+                  'Tunjangan',
                   (offer['benefits'] as List? ?? const []).join(', '),
                 ),
                 LabelValue(
@@ -925,11 +921,11 @@ class _OfferDetailPageState extends State<OfferDetailPage> {
                   await Clipboard.setData(
                     ClipboardData(
                       text:
-                          'Penawaran ${offer['position']} di ${offer['company']}: ${formatRupiah(offerMonthly(offer))}/bulan + ${formatRupiah(offerAnnual(offer))}/tahun (sebelum pajak), mode ${offer['workMode']}.',
+                          'Penawaran ${offer['position']} di ${offer['company']}: ${formatRupiah(offerMonthly(offer))}/bulan · ${formatRupiah(offerAnnual(offer))}/tahun (sebelum pajak), ${offer['workMode']}.',
                     ),
                   );
                   if (context.mounted) {
-                    showSnack(context, 'Ringkasan disalin ke clipboard.');
+                    showSnack(context, 'Ringkasan disalin.');
                   }
                 },
                 icon: const Icon(Icons.copy_rounded, size: 18),
@@ -1032,11 +1028,6 @@ class _CounterSheetState extends State<_CounterSheet> {
           const Text(
             'Ajukan perubahan',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Usulan akan ditinjau perusahaan sebelum penawaran berlaku.',
-            style: TextStyle(fontSize: 12, color: muted),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -1145,16 +1136,10 @@ class _OfferComparisonPageState extends State<OfferComparisonPage> {
           .where((o) => _selected.contains('${o['id']}'))
           .toList();
       return FeatureScaffold(
-        title: 'Bandingkan Penawaran',
+        title: 'Bandingkan penawaran',
         children: [
-          const PageTitle(
-            'Bandingkan Penawaran',
-            subtitle:
-                'Pilih 2–3 penawaran, atur prioritas, lalu lihat mana yang paling sesuai denganmu.',
-          ),
-          const SizedBox(height: 12),
           const Text(
-            'Pilih penawaran',
+            'Pilih penawaran (2–3)',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
@@ -1259,12 +1244,6 @@ class _OfferComparisonPageState extends State<OfferComparisonPage> {
                 );
               },
             ),
-          const SizedBox(height: 8),
-          const InfoNotice(
-            icon: Icons.info_outline_rounded,
-            text:
-                'Skor adalah alat bantu sesuai bobot yang kamu tetapkan, bukan keputusan otomatis. Angka dihitung sebelum pajak.',
-          ),
         ],
       );
     },
@@ -1291,13 +1270,13 @@ class _OfferComparisonPageState extends State<OfferComparisonPage> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: Text(
-                  'Skor prioritas ${score.round()}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: pine,
+                  'Skor prioritas',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: muted,
                   ),
                 ),
               ),
@@ -1305,19 +1284,13 @@ class _OfferComparisonPageState extends State<OfferComparisonPage> {
             ],
           ),
           const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: score / 100,
-            minHeight: 7,
-            borderRadius: BorderRadius.circular(7),
-            backgroundColor: sage,
-            color: pine,
-          ),
+          AppProgressBar(value: score / 100, minHeight: 7),
           const SizedBox(height: 10),
           LabelValue('Bulanan', '${formatRupiah(offerMonthly(offer))} (kotor)'),
           LabelValue('Tahunan', '${formatRupiah(offerAnnual(offer))} (kotor)'),
-          LabelValue('Mode kerja', '${offer['workMode'] ?? '-'}'),
+          LabelValue('Sistem kerja', '${offer['workMode'] ?? '-'}'),
           LabelValue(
-            'Benefit',
+            'Tunjangan',
             (offer['benefits'] as List? ?? const []).join(', '),
           ),
           LabelValue(

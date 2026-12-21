@@ -6,6 +6,7 @@ import '../models/job.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/feature_ui.dart';
+import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
 
 class _QuestionDraft {
@@ -171,7 +172,7 @@ class _AssessmentBuilderPageState extends State<AssessmentBuilderPage> {
         if (discard && mounted) navigator.pop();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Tes Seleksi Kerja')),
+        appBar: AppBar(title: const Text('Tes seleksi')),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 880),
@@ -180,12 +181,11 @@ class _AssessmentBuilderPageState extends State<AssessmentBuilderPage> {
               child: ListView(
                 padding: pagePadding,
                 children: [
-                  PageTitle(
-                    'Tes Seleksi Kerja',
-                    subtitle:
-                        'Untuk lowongan "${widget.job.title}". Tes hanya berlaku bagi pelamar yang melamar lewat LangkahKerja.',
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Pill(widget.job.title),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   AppCard(
                     child: Column(
                       children: [
@@ -246,31 +246,28 @@ class _AssessmentBuilderPageState extends State<AssessmentBuilderPage> {
                                 },
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextFormField(
-                                controller: deadlineDays,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Tenggat (hari)',
-                                ),
-                                validator: (v) {
-                                  final n = int.tryParse(v?.trim() ?? '');
-                                  return n != null && n >= 1 && n <= 30
-                                      ? null
-                                      : '1–30 hari.';
-                                },
-                              ),
-                            ),
                           ],
+                        ),
+                        const SizedBox(height: 10),
+                        TextFormField(
+                          controller: deadlineDays,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Batas pengerjaan (hari)',
+                          ),
+                          validator: (v) {
+                            final n = int.tryParse(v?.trim() ?? '');
+                            return n != null && n >= 1 && n <= 30
+                                ? null
+                                : '1–30 hari.';
+                          },
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 18),
                   SectionHeader(
-                    'Kuis pilihan ganda (${drafts.length})',
-                    subtitle: 'Maksimal 5 pertanyaan. Nilai dihitung otomatis.',
+                    'Kuis pilihan ganda (${drafts.length}/5)',
                     action: drafts.length >= 5
                         ? null
                         : TextButton.icon(
@@ -283,12 +280,6 @@ class _AssessmentBuilderPageState extends State<AssessmentBuilderPage> {
                           ),
                   ),
                   const SizedBox(height: 8),
-                  if (drafts.isEmpty)
-                    const InfoNotice(
-                      icon: Icons.quiz_outlined,
-                      text:
-                          'Belum ada pertanyaan kuis. Kamu tetap bisa memakai tugas studi kasus saja.',
-                    ),
                   for (var i = 0; i < drafts.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
@@ -378,11 +369,7 @@ class _AssessmentBuilderPageState extends State<AssessmentBuilderPage> {
                       ),
                     ),
                   const SizedBox(height: 14),
-                  SectionHeader(
-                    'Tugas studi kasus (opsional)',
-                    subtitle:
-                        'Dinilai manual oleh perusahaan. Pelamar mengirim jawaban teks atau tautan HTTPS.',
-                  ),
+                  const SectionHeader('Tugas studi kasus (opsional)'),
                   const SizedBox(height: 8),
                   AppCard(
                     child: TextFormField(
@@ -391,7 +378,7 @@ class _AssessmentBuilderPageState extends State<AssessmentBuilderPage> {
                       maxLength: 1500,
                       onChanged: (_) => setState(() => dirty = true),
                       decoration: const InputDecoration(
-                        labelText: 'Brief studi kasus',
+                        labelText: 'Instruksi studi kasus',
                         hintText:
                             'Contoh: Rancang rencana peluncuran fitur dalam 1 halaman dan jelaskan alasanmu.',
                         alignLabelWithHint: true,
@@ -642,18 +629,38 @@ class _AssessmentTestPageState extends State<AssessmentTestPage> {
                       ),
                     ],
                   )
-                : ListView(
+                : submitted
+                ? ListView(
                     padding: pagePadding,
                     children: [
                       PageTitle(
-                        '${assessment?['title'] ?? 'Tes Seleksi'}',
+                        '${assessment?['title'] ?? 'Tes seleksi'}',
                         subtitle: '${widget.job.title} · ${widget.job.company}',
                       ),
                       const SizedBox(height: 12),
-                      if (submitted)
-                        ..._result(attempt, assessment, quiz.length, casePrompt)
-                      else
-                        ..._form(assessment, quiz, casePrompt),
+                      ..._result(attempt, assessment, quiz.length, casePrompt),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                        child: _timerCard(quiz.length),
+                      ),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                          children: [
+                            PageTitle(
+                              '${assessment?['title'] ?? 'Tes seleksi'}',
+                              subtitle:
+                                  '${widget.job.title} · ${widget.job.company}',
+                            ),
+                            const SizedBox(height: 12),
+                            ..._form(assessment, quiz, casePrompt),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
           ),
@@ -684,49 +691,51 @@ class _AssessmentTestPageState extends State<AssessmentTestPage> {
     },
   );
 
+  Widget _timerCard(int quizCount) {
+    final minutes = _remainingSeconds ~/ 60;
+    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          const Icon(Icons.timer_outlined, color: pine),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Sisa waktu',
+                  style: TextStyle(fontSize: 11, color: muted),
+                ),
+                Text(
+                  '$minutes:$seconds',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: _remainingSeconds <= 60 ? dangerColor : pine,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          StatusBadge('Dijawab $_answered/$quizCount'),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _form(
     Map<String, dynamic>? assessment,
     List<Map> quiz,
     String casePrompt,
   ) {
     final instructions = '${assessment?['instructions'] ?? ''}'.trim();
-    final minutes = _remainingSeconds ~/ 60;
-    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
     return [
-      AppCard(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            const Icon(Icons.timer_outlined, color: pine),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Sisa waktu',
-                    style: TextStyle(fontSize: 11, color: muted),
-                  ),
-                  Text(
-                    '$minutes:$seconds',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: _remainingSeconds <= 60 ? dangerColor : pine,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            StatusBadge('Dijawab $_answered/${quiz.length}'),
-          ],
-        ),
-      ),
       if (instructions.isNotEmpty) ...[
-        const SizedBox(height: 10),
         InfoNotice(icon: Icons.info_outline_rounded, text: instructions),
+        const SizedBox(height: 12),
       ],
-      const SizedBox(height: 12),
       for (var i = 0; i < quiz.length; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -807,12 +816,6 @@ class _AssessmentTestPageState extends State<AssessmentTestPage> {
           ),
         ),
       ],
-      const SizedBox(height: 8),
-      const InfoNotice(
-        icon: Icons.lock_outline_rounded,
-        text:
-            'Jawaban hanya dapat dilihat olehmu dan perusahaan pemilik lowongan ini.',
-      ),
     ];
   }
 
@@ -866,23 +869,31 @@ class _AssessmentTestPageState extends State<AssessmentTestPage> {
               ),
             ],
             if (casePrompt.isNotEmpty) ...[
-              LabelValue(
+              const SizedBox(height: 8),
+              const Text(
                 'Tugas studi kasus',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              const SizedBox(height: 4),
+              Text(
                 '${attempt['caseAnswer'] ?? ''}'.trim().isEmpty
                     ? '${attempt['caseLink'] ?? '-'}'
                     : '${attempt['caseAnswer']}',
+                style: const TextStyle(fontSize: 13, height: 1.5),
               ),
+              const SizedBox(height: 8),
               LabelValue(
                 'Nilai studi kasus',
                 attempt['caseScore'] == null
                     ? 'Belum dinilai'
                     : '${attempt['caseScore']} / 100',
               ),
-              LabelValue('Catatan perusahaan', '${attempt['feedback'] ?? ''}'),
+              if ('${attempt['feedback'] ?? ''}'.trim().isNotEmpty)
+                LabelValue('Catatan perusahaan', '${attempt['feedback']}'),
             ],
             const SizedBox(height: 6),
             const Text(
-              'Perusahaan akan meninjau hasilmu dan memperbarui status lamaran. Kamu bisa kembali ke detail lowongan untuk melihat perkembangan.',
+              'Perusahaan akan meninjau hasilmu.',
               style: TextStyle(fontSize: 11, color: muted, height: 1.5),
             ),
           ],

@@ -55,7 +55,7 @@ class _InterestTestPageState extends State<InterestTestPage> {
       busy = false;
       taking = false;
     });
-    showSnack(context, 'Hasil Tes Minat Karier disimpan.');
+    showSnack(context, 'Hasil tes minat karier disimpan.');
   }
 
   Future<void> _sharePdf(Map<String, dynamic> result) async {
@@ -80,88 +80,96 @@ class _InterestTestPageState extends State<InterestTestPage> {
       final latest = results.firstOrNull;
       if (taking) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Tes Minat Karier')),
+          appBar: AppBar(title: const Text('Tes minat karier')),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 880),
-              child: ListView(
-                controller: _scroll,
-                padding: pagePadding,
+              child: Column(
                 children: [
-                  AppCard(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Dijawab $_answered dari ${interestQuestions.length}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                    child: AppCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Dijawab $_answered dari ${interestQuestions.length}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Text(
-                              '${(_answered / interestQuestions.length * 100).round()}%',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: pine,
+                              Text(
+                                '${(_answered / interestQuestions.length * 100).round()}%',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: pine,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          AppProgressBar(
+                            value: _answered / interestQuestions.length,
+                            minHeight: 7,
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            '1 Sangat tidak setuju — 5 Sangat setuju',
+                            style: TextStyle(fontSize: 11, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      children: [
+                        for (var i = 0; i < interestQuestions.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: AppCard(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${i + 1}. ${interestQuestions[i].text}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      for (var score = 1; score <= 5; score++)
+                                        ChoiceChip(
+                                          label: Text('$score'),
+                                          selected: answers[i] == score,
+                                          onSelected: (_) => setState(
+                                            () => answers[i] = score,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(
-                          value: _answered / interestQuestions.length,
-                          minHeight: 7,
-                          borderRadius: BorderRadius.circular(7),
-                        ),
+                          ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    '1 = sangat tidak setuju, 5 = sangat setuju. Jawab sesuai minatmu, bukan sesuai ekspektasi orang lain.',
-                    style: TextStyle(fontSize: 12, color: muted, height: 1.5),
-                  ),
-                  const SizedBox(height: 12),
-                  for (var i = 0; i < interestQuestions.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: AppCard(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${i + 1}. ${interestQuestions[i].text}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                height: 1.45,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (var score = 1; score <= 5; score++)
-                                  ChoiceChip(
-                                    label: Text('$score'),
-                                    selected: answers[i] == score,
-                                    onSelected: (_) =>
-                                        setState(() => answers[i] = score),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -202,27 +210,26 @@ class _InterestTestPageState extends State<InterestTestPage> {
         );
       }
       return FeatureScaffold(
-        title: 'Tes Minat Karier',
+        title: 'Tes minat karier',
         children: [
-          const PageTitle(
-            'Tes Minat Karier',
-            subtitle:
-                'Kenali kecenderungan minatmu dan lihat lowongan yang mungkin sesuai.',
-          ),
-          const SizedBox(height: 14),
           if (latest == null) ...[
             const AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '36 pernyataan, sekitar 7 menit',
+                    '36 pernyataan · ±7 menit',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'Tes ini memakai model RIASEC untuk memetakan enam kecenderungan minat: Realistic, Investigative, Artistic, Social, Enterprising, dan Conventional. Hasilnya bersifat privat dan bukan diagnosis psikologis.',
-                    style: TextStyle(fontSize: 12, color: muted, height: 1.55),
+                    'Memetakan 6 minat RIASEC: Realistis, Investigatif, Artistik, Sosial, Kewirausahaan, dan Konvensional.',
+                    style: TextStyle(fontSize: 13, color: muted, height: 1.5),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    'Hasil bersifat pribadi sebagai bahan eksplorasi.',
+                    style: TextStyle(fontSize: 11, color: muted),
                   ),
                 ],
               ),
@@ -248,6 +255,7 @@ class _InterestTestPageState extends State<InterestTestPage> {
     final scores = result['scores'] is Map
         ? Map<String, dynamic>.from(result['scores'] as Map)
         : <String, dynamic>{};
+    final topCode = '${result['topCode'] ?? ''}';
     final recommended = recommendedJobsForInterest(store, result);
     return [
       AppCard(
@@ -258,7 +266,7 @@ class _InterestTestPageState extends State<InterestTestPage> {
               children: [
                 Expanded(
                   child: Text(
-                    'Kode Holland: ${result['topCode'] ?? '-'}',
+                    'Kode RIASEC: ${topCode.isEmpty ? '-' : topCode}',
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -270,8 +278,7 @@ class _InterestTestPageState extends State<InterestTestPage> {
                     final yes = confirmAction(
                       context,
                       title: 'Ulangi tes?',
-                      message:
-                          'Hasil sebelumnya tetap tersimpan di riwayat. Tes baru akan memakai jawabanmu yang baru.',
+                      message: 'Hasil sebelumnya tetap tersimpan di riwayat.',
                       confirmLabel: 'Mulai ulang',
                     );
                     yes.then((value) {
@@ -288,42 +295,49 @@ class _InterestTestPageState extends State<InterestTestPage> {
             ),
             const SizedBox(height: 12),
             for (final dim in interestDimensions) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${dim.code} · ${dim.label}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+              Builder(
+                builder: (_) {
+                  final isTop = topCode.contains(dim.code);
+                  final value = (scores[dim.code] as num?)?.toInt() ?? 0;
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${dim.code} · ${dim.label}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isTop
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: isTop ? ink : muted,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '$value',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: isTop ? pine : muted,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                  Text(
-                    '${scores[dim.code] ?? 0}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+                      const SizedBox(height: 4),
+                      AppProgressBar(
+                        value: value / 100,
+                        minHeight: 7,
+                        color: isTop ? pine : pine.withValues(alpha: .35),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  );
+                },
               ),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: ((scores[dim.code] as num?)?.toInt() ?? 0) / 100,
-                minHeight: 7,
-                borderRadius: BorderRadius.circular(7),
-                backgroundColor: sage,
-                color: pine,
-              ),
-              const SizedBox(height: 10),
             ],
-            const SizedBox(height: 2),
-            const Text(
-              'Hasil ini alat eksplorasi diri, bukan diagnosis psikologis. Gunakan sebagai bahan pertimbangan, bukan satu-satunya penentu karier.',
-              style: TextStyle(fontSize: 11, color: muted, height: 1.5),
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(

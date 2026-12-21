@@ -72,7 +72,7 @@ class JalurSejahteraPage extends StatelessWidget {
             const InfoNotice(
               icon: Icons.lock_outline_rounded,
               text:
-                  'Tujuan, Dana Tenang, dan tinjauan tumbuh bersifat pribadi di perangkat ini. Kami tidak menghubungkan rekening bank dan tidak memberikan nasihat keuangan.',
+                  'Data Jalur Sejahtera dan Dana Tenang tersimpan pribadi di perangkat ini.',
             ),
           ],
         ),
@@ -93,12 +93,13 @@ class _GoalEmpty extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: pine,
-            borderRadius: BorderRadius.circular(22),
+        AppCard(
+          gradient: const LinearGradient(
+            colors: [pine, pineDark],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -114,10 +115,10 @@ class _GoalEmpty extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               const Text(
-                'Pilih satu lowongan tujuan, tentukan target penghasilan, lalu lihat langkah nyata yang membawamu ke sana.',
-                style: TextStyle(color: sage, fontSize: 13, height: 1.55),
+                'Pilih lowongan tujuan dan target penghasilan bulanan.',
+                style: TextStyle(color: sage, fontSize: 13, height: 1.5),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -147,13 +148,7 @@ class _GoalEmpty extends StatelessWidget {
                 style: AppText.caption,
               ),
               const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: done / autoChecklist.length,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(8),
-                backgroundColor: sage,
-                color: pine,
-              ),
+              AppProgressBar(value: done / autoChecklist.length),
               const SizedBox(height: 10),
               OutlinedButton(
                 onPressed: () => Navigator.push(
@@ -187,7 +182,11 @@ class _GoalSummary extends StatelessWidget {
     final hired = goal['hired'] == true;
     final start = DateTime.tryParse('${goal['roleStartDate'] ?? ''}');
     return AppCard(
-      color: pine,
+      gradient: const LinearGradient(
+        colors: [pine, pineDark],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -270,7 +269,7 @@ class _GoalSummary extends StatelessWidget {
                 ],
                 const SizedBox(height: 4),
                 const Text(
-                  'Penghasilan kotor per bulan. Perkiraan, bukan janji.',
+                  'Gaji kotor / bulan',
                   style: TextStyle(color: Colors.white70, fontSize: 11),
                 ),
               ],
@@ -306,28 +305,27 @@ class _GrowthPlan extends StatelessWidget {
       GrowthMilestone(
         id: 'docs',
         title: 'Profil & dokumen siap',
-        description: 'Profil lengkap, CV, dan surat lamaran sudah dibuat.',
+        description: 'Profil, CV, dan surat lamaran sudah siap.',
         done: docsDone,
       ),
       GrowthMilestone(
         id: 'skills',
-        title: 'Tutup keahlian utama',
+        title: 'Lengkapi keahlian utama',
         description: missing.isEmpty
-            ? 'Semua keahlian lowongan tujuan sudah ada di profilmu.'
-            : 'Latih ${missing.length} keahlian yang belum tercantum di profil.',
+            ? 'Semua keahlian tujuan sudah di profil.'
+            : '${missing.length} keahlian belum tercantum di profil.',
         done: skillsDone,
       ),
       GrowthMilestone(
         id: 'interview',
         title: 'Latih wawancara',
-        description: 'Selesaikan minimal satu latihan simulasi wawancara.',
+        description: 'Selesaikan satu latihan simulasi.',
         done: interviewDone,
       ),
       GrowthMilestone(
         id: 'apply',
-        title: 'Lamar dan tinjau tawaran',
-        description:
-            'Catat lamaran untuk lowongan tujuan, lalu nilai tawarannya.',
+        title: 'Lamar & tinjau tawaran',
+        description: 'Catat lamaran ke lowongan tujuan.',
         done: applied,
       ),
     ];
@@ -346,18 +344,12 @@ class _GrowthPlan extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(child: SectionHeader('Rencana Tumbuh')),
+              const Expanded(child: SectionHeader('Rencana tumbuh')),
               StatusBadge('$done dari 4', tone: BadgeTone.success),
             ],
           ),
-          const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: done / 4,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(8),
-            backgroundColor: sage,
-            color: pine,
-          ),
+          const SizedBox(height: 8),
+          AppProgressBar(value: done / 4),
           const SizedBox(height: 10),
           for (final item in milestones) ...[
             Padding(
@@ -401,16 +393,7 @@ class _GrowthPlan extends StatelessWidget {
                   runSpacing: 6,
                   children: [
                     for (final skill in missing)
-                      InputChip(
-                        label: Text(skill),
-                        avatar: Icon(
-                          learned.contains(skill)
-                              ? Icons.check_rounded
-                              : Icons.school_outlined,
-                          size: 16,
-                        ),
-                        onPressed: null,
-                      ),
+                      Pill(skill),
                   ],
                 ),
               ),
@@ -511,8 +494,7 @@ class _GoalOpportunities extends StatelessWidget {
     if (jobs.isEmpty) {
       return const InfoNotice(
         icon: Icons.search_rounded,
-        text:
-            'Belum ada lowongan lain yang gajinya tercantum dan memenuhi targetmu. Lowongan tanpa gaji tidak dihitung cocok.',
+        text: 'Belum ada lowongan lain yang memenuhi target gajimu.',
       );
     }
     return Column(
@@ -520,7 +502,6 @@ class _GoalOpportunities extends StatelessWidget {
       children: [
         SectionHeader(
           'Peluang sesuai tujuan',
-          subtitle: 'Gaji tercantum memenuhi target dan perannya berkaitan.',
           action: onBrowseGoalJobs == null
               ? null
               : TextButton(
@@ -556,7 +537,7 @@ class _StartTrackingCard extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Mulai pantau pertumbuhanmu. Tinjauan singkat tersedia setelah 3 dan 6 bulan; tanpa notifikasi push.',
+          'Tinjauan tersedia setelah 3 dan 6 bulan.',
           style: AppText.caption,
         ),
         const SizedBox(height: 10),
@@ -584,10 +565,7 @@ class _GrowthReviews extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionHeader(
-            'Tinjauan Tumbuh',
-            subtitle: 'Catat yang berkembang, bukan sekadar status.',
-          ),
+          const SectionHeader('Tinjauan tumbuh'),
           const SizedBox(height: 8),
           if (reviews.isEmpty)
             const Text(
@@ -776,7 +754,7 @@ class _WealthCard extends StatelessWidget {
       final monthly = recentTotal / months;
       final needed = (remaining / monthly).ceil();
       estimate =
-          'Dengan rata-rata setoran ${formatRupiahValue(monthly)}/bulan, target sekitar $needed bulan lagi (perkiraan, bukan janji).';
+          'Rata-rata ${formatRupiahValue(monthly)}/bulan · sekitar $needed bulan lagi.';
     }
     return AppCard(
       child: Column(
@@ -889,11 +867,6 @@ Future<void> showGoalSetupSheet(
                 Text(
                   goal == null ? 'Tetapkan tujuan' : 'Ubah tujuan',
                   style: AppText.section,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Satu tujuan aktif berisi satu lowongan acuan dan target penghasilan bulanan.',
-                  style: AppText.caption,
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
@@ -1100,11 +1073,6 @@ Future<void> _showReviewSheet(
                 'Tinjauan ${review['roleTitle'] ?? ''}',
                 style: AppText.section,
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Jawab singkat dan jujur. Catatan ini hanya untukmu.',
-                style: AppText.caption,
-              ),
               const SizedBox(height: 12),
               TextFormField(
                 key: const ValueKey('review-wins'),
@@ -1196,11 +1164,6 @@ Future<void> _showWealthTargetSheet(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Target Dana Tenang', style: AppText.section),
-                const SizedBox(height: 4),
-                const Text(
-                  'Tentukan cadangan pribadi yang ingin kamu kumpulkan. Tidak ada rekomendasi produk keuangan.',
-                  style: AppText.caption,
-                ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const ValueKey('wealth-target-field'),

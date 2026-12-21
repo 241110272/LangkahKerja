@@ -26,11 +26,8 @@ class ReportButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SectionHeader(
-                    'Laporkan konten',
-                    subtitle:
-                        'Pilih alasan untuk mengirim laporan ke moderator lokal.',
-                  ),
+                  const SectionHeader('Laporkan konten'),
+                  const SizedBox(height: 6),
                   for (final reason in [
                     'Spam atau promosi',
                     'Penipuan',
@@ -92,32 +89,62 @@ class ModerationPage extends StatelessWidget {
           children: [
             SectionHeader(
               '${queue.where((r) => r['state'] == 'pending').length} laporan menunggu',
-              subtitle: 'Tinjau laporan forum dan lowongan pada perangkat ini.',
             ),
-            if (queue.isEmpty) const Text('Belum ada laporan.'),
+            const SizedBox(height: 10),
+            if (queue.isEmpty)
+              const EmptyState(
+                icon: Icons.verified_user_outlined,
+                title: 'Belum ada laporan',
+                message: 'Laporan forum dan lowongan akan tampil di sini.',
+              ),
             for (final r in queue) ...[
-              const SizedBox(height: 12),
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${r['kind']} · ${r['reason']} · ${switch (r['state']) {
-                        'hidden' => 'Disembunyikan',
-                        'approved' => 'Diizinkan',
-                        _ => 'Menunggu',
-                      }}',
-                      style: const TextStyle(
-                        color: warningColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        StatusBadge(
+                          switch (r['state']) {
+                            'hidden' => 'Disembunyikan',
+                            'approved' => 'Diizinkan',
+                            _ => 'Menunggu',
+                          },
+                          tone: switch (r['state']) {
+                            'hidden' => BadgeTone.danger,
+                            'approved' => BadgeTone.success,
+                            _ => BadgeTone.warning,
+                          },
+                        ),
+                        Text(
+                          '${r['kind']} · ${r['reason']}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: muted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 8),
                     Text(
                       '${r['title']}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    Text('${r['body']}'),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${r['body']}',
+                      style: const TextStyle(fontSize: 13, height: 1.45),
+                    ),
+                    const SizedBox(height: 6),
                     Wrap(
+                      spacing: 8,
                       children: [
                         if (r['state'] != 'hidden')
                           TextButton(
@@ -136,6 +163,7 @@ class ModerationPage extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 10),
             ],
           ],
         );

@@ -5,9 +5,8 @@ import '../services/job_insight.dart';
 import '../theme.dart';
 import 'ui.dart';
 
-/// Simple, factual job card replacing the old calculator: no inputs, no
-/// assumptions. Shows stated monthly salary, regional minimum wage reference,
-/// and work flexibility so decisions are easier.
+/// Shows stated monthly salary, regional minimum wage reference, and work
+/// arrangement for a job posting.
 class JobInsightCard extends StatelessWidget {
   const JobInsightCard({super.key, required this.job});
   final Job job;
@@ -18,7 +17,12 @@ class JobInsightCard extends StatelessWidget {
     final wage = minimumWageFor(job.location);
     final salaryText = jobSalaryLabel(job);
     final status = wageStatusLabel(salary, wage);
-    final above = salary != null && wage != null && salary.low >= wage.amount;
+    final hasComparison = salary != null && wage != null;
+    final above = hasComparison && salary.low >= wage.amount;
+    final hasOfferDetails =
+        job.benefits.isNotEmpty ||
+        job.weeklyHours != null ||
+        job.growthNote?.isNotEmpty == true;
     return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -36,11 +40,6 @@ class JobInsightCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Fakta penting tanpa hitungan rumit.',
-            style: TextStyle(fontSize: 12, color: muted),
-          ),
           const SizedBox(height: 14),
           _InsightRow(
             icon: Icons.payments_outlined,
@@ -50,56 +49,42 @@ class JobInsightCard extends StatelessWidget {
           const SizedBox(height: 10),
           _InsightRow(
             icon: Icons.balance_rounded,
-            label: 'Patokan UMP',
-            value: wage == null
-                ? status
-                : '${formatRupiahValue(wage.amount)} (${wage.year})',
-            trailing: wage == null
-                ? null
-                : StatusBadge(
+            label: wage == null
+                ? 'Patokan UMP'
+                : 'UMP ${wage.province} ${wage.year}',
+            value: wage == null ? status : formatRupiahValue(wage.amount),
+            trailing: hasComparison
+                ? StatusBadge(
                     above ? 'Di atas UMP' : 'Di bawah UMP',
                     tone: above ? BadgeTone.success : BadgeTone.warning,
-                  ),
+                  )
+                : null,
           ),
-          if (wage != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              '$status. UMP adalah referensi umum; ketentuan perusahaan bisa berbeda.',
-              style: const TextStyle(fontSize: 11, color: muted, height: 1.45),
-            ),
-          ],
           const SizedBox(height: 10),
           _InsightRow(
             icon: Icons.schedule_outlined,
-            label: 'Fleksibilitas kerja',
+            label: 'Sistem kerja',
             value: workFlexibilitySummary(
               remote: job.remote,
               location: job.location,
               jobTypes: job.jobTypes,
             ),
           ),
-          const Divider(height: 26),
-          const Row(
-            children: [
-              Icon(Icons.handshake_outlined, size: 20, color: pine),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Yang ditawarkan perusahaan',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          if (hasOfferDetails) ...[
+            const Divider(height: 24),
+            const Row(
+              children: [
+                Icon(Icons.handshake_outlined, size: 20, color: pine),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Yang ditawarkan perusahaan',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (job.benefits.isEmpty &&
-              job.weeklyHours == null &&
-              (job.growthNote == null || job.growthNote!.isEmpty))
-            const Text(
-              'Perusahaan belum mencantumkan tunjangan, jam kerja, atau catatan pertumbuhan untuk lowongan ini.',
-              style: TextStyle(fontSize: 12, color: muted, height: 1.45),
-            )
-          else ...[
+              ],
+            ),
+            const SizedBox(height: 10),
             if (job.benefits.isNotEmpty)
               Wrap(
                 spacing: 6,
@@ -110,27 +95,21 @@ class JobInsightCard extends StatelessWidget {
                 ],
               ),
             if (job.weeklyHours != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Jam kerja: sekitar ${job.weeklyHours} jam per minggu',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+              if (job.benefits.isNotEmpty) const SizedBox(height: 10),
+              _InsightRow(
+                icon: Icons.access_time_rounded,
+                label: 'Jam kerja',
+                value: 'Sekitar ${job.weeklyHours} jam / minggu',
               ),
             ],
             if (job.growthNote?.isNotEmpty == true) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Peluang tumbuh: ${job.growthNote}',
-                style: const TextStyle(fontSize: 12, height: 1.45),
+              const SizedBox(height: 10),
+              _InsightRow(
+                icon: Icons.trending_up_rounded,
+                label: 'Peluang tumbuh',
+                value: job.growthNote!,
               ),
             ],
-            const SizedBox(height: 6),
-            const Text(
-              'Dinyatakan perusahaan · belum diverifikasi LangkahKerja.',
-              style: TextStyle(fontSize: 11, color: muted),
-            ),
           ],
         ],
       ),

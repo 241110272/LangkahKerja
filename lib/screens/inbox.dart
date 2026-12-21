@@ -83,8 +83,16 @@ class InboxPage extends StatefulWidget {
 }
 
 class _InboxPageState extends State<InboxPage> {
+  final _search = TextEditingController();
   bool onlyUnread = false;
   String query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.store;
@@ -111,9 +119,20 @@ class _InboxPageState extends State<InboxPage> {
               )
             else ...[
               TextField(
-                decoration: const InputDecoration(
+                controller: _search,
+                decoration: InputDecoration(
                   hintText: 'Cari nama atau posisi',
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Hapus pencarian',
+                          onPressed: () {
+                            _search.clear();
+                            setState(() => query = '');
+                          },
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
                 ),
                 onChanged: (v) =>
                     setState(() => query = v.trim().toLowerCase()),
@@ -132,10 +151,14 @@ class _InboxPageState extends State<InboxPage> {
               ),
               const SizedBox(height: 10),
               if (rows.isEmpty)
-                Text(
-                  query.isEmpty
-                      ? 'Semua pesan sudah dibaca.'
-                      : 'Tidak ada percakapan yang cocok.',
+                EmptyState(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: query.isEmpty
+                      ? 'Semua pesan sudah dibaca'
+                      : 'Tidak ada percakapan yang cocok',
+                  message: query.isEmpty
+                      ? 'Pilih Semua untuk melihat percakapan sebelumnya.'
+                      : 'Coba kata kunci lain.',
                 ),
               for (final row in rows) ...[
                 AppCard(

@@ -68,7 +68,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
         title: 'Statistik lamaran',
         children: [
           AppCard(
-            color: pine,
+            gradient: const LinearGradient(
+              colors: [pine, pineDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -84,57 +88,73 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 Text(
                   sent.isEmpty
                       ? 'Catat lamaran pertamamu untuk melihat progres.'
-                      : '${(100 * interviewed.length / sent.length).round()}% pernah masuk wawancara · ${interviewed.length} dari ${sent.length}',
+                      : '${(100 * interviewed.length / sent.length).round()}% masuk wawancara · ${interviewed.length} dari ${sent.length}',
                   style: const TextStyle(
                     color: honey,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const Text(
-                  'Berdasarkan status dan riwayat yang tercatat, tanpa rencana lamaran.',
-                  style: TextStyle(fontSize: 12, color: sage),
-                ),
               ],
             ),
           ),
           const SizedBox(height: 20),
-          SectionHeader(
-            'Status saat ini',
-            subtitle: 'Semua waktu · ${ids.length} catatan termasuk rencana',
-          ),
-          for (final status in ApplicationStatus.values)
-            Builder(
-              builder: (_) {
-                final n = ids
-                    .where((id) => s.applications[id] == status)
-                    .length;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(status.label)),
-                          Text('$n'),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      LinearProgressIndicator(
-                        minHeight: 6,
-                        borderRadius: BorderRadius.circular(6),
-                        value: ids.isEmpty ? 0 : n / ids.length,
-                        color: status == ApplicationStatus.rejected
-                            ? dangerColor
-                            : pine,
-                        backgroundColor: sage,
-                      ),
-                    ],
+          const SectionHeader('Status saat ini'),
+          const SizedBox(height: 10),
+          AppCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                for (var i = 0; i < ApplicationStatus.values.length; i++)
+                  Builder(
+                    builder: (_) {
+                      final status = ApplicationStatus.values[i];
+                      final n = ids
+                          .where((id) => s.applications[id] == status)
+                          .length;
+                      return Padding(
+                        padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    status.label,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '$n',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: pine,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            AppProgressBar(
+                              value: ids.isEmpty ? 0 : n / ids.length,
+                              minHeight: 6,
+                              color: status == ApplicationStatus.rejected
+                                  ? dangerColor
+                                  : pine,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
+              ],
             ),
-          const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 22),
           const SectionHeader('Aktivitas harian'),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             children: [
@@ -149,9 +169,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
           const SizedBox(height: 10),
           AppCard(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${changes.length} perubahan status · puncak ${changes.isEmpty ? 0 : peak} per hari',
+                  '${changes.length} perubahan status · tertinggi ${changes.isEmpty ? 0 : peak}/hari',
+                  style: AppText.caption,
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -178,44 +200,113 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: Text(format.formatShortDate(start))),
-                    const Text('Hari ini'),
+                    Expanded(
+                      child: Text(
+                        format.formatShortDate(start),
+                        style: AppText.caption,
+                      ),
+                    ),
+                    const Text('Hari ini', style: AppText.caption),
                   ],
                 ),
               ],
             ),
           ),
           const SizedBox(height: 22),
-          const SectionHeader('Perlu ditindaklanjuti'),
+          const SectionHeader('Agenda aktif'),
+          const SizedBox(height: 8),
           if (reminders.isEmpty)
-            const Text('Belum ada pengingat untuk lamaran aktif.'),
-          for (final r in reminders)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(s.applicationJobs[r.key]!.title),
-              subtitle: Text(
-                '${r.value.isBefore(now) ? "Terlewat · " : ""}${format.formatMediumDate(r.value)}',
-              ),
-              onTap: () => pushFeature(
-                context,
-                JobDetail(store: s, job: s.applicationJobs[r.key]!),
+            const AppCard(
+              padding: EdgeInsets.all(14),
+              child: Text('Belum ada agenda aktif.', style: AppText.caption),
+            )
+          else
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  for (var i = 0; i < reminders.length; i++) ...[
+                    if (i > 0) const Divider(indent: 16, endIndent: 16),
+                    ListTile(
+                      title: Text(
+                        s.applicationJobs[reminders[i].key]!.title,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${reminders[i].value.isBefore(now) ? 'Terlewat · ' : ''}${format.formatMediumDate(reminders[i].value)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: reminders[i].value.isBefore(now)
+                              ? dangerColor
+                              : muted,
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: muted,
+                      ),
+                      onTap: () => pushFeature(
+                        context,
+                        JobDetail(
+                          store: s,
+                          job: s.applicationJobs[reminders[i].key]!,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           SectionHeader('Riwayat $days hari'),
+          const SizedBox(height: 8),
           if (changes.isEmpty)
-            const Text('Belum ada perubahan pada periode ini.'),
-          for (final e in changes)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(e.job.title),
-              subtitle: Text(
-                '${e.job.company} · ${e.status.label} · ${format.formatMediumDate(e.at)}',
+            const AppCard(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'Belum ada perubahan pada periode ini.',
+                style: AppText.caption,
               ),
-              onTap: () =>
-                  pushFeature(context, JobDetail(store: s, job: e.job)),
+            )
+          else
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  for (var i = 0; i < changes.length; i++) ...[
+                    if (i > 0) const Divider(indent: 16, endIndent: 16),
+                    ListTile(
+                      title: Text(
+                        changes[i].job.title,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${changes[i].job.company} · ${changes[i].status.label} · ${format.formatMediumDate(changes[i].at)}',
+                        style: AppText.caption,
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: muted,
+                      ),
+                      onTap: () => pushFeature(
+                        context,
+                        JobDetail(store: s, job: changes[i].job),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
         ],
       );

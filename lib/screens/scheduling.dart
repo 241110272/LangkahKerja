@@ -7,6 +7,7 @@ import '../services/exports.dart';
 import '../services/job_store.dart';
 import '../theme.dart';
 import '../widgets/feature_ui.dart';
+import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
 
 String _interviewStatusLabel(String status) => switch (status) {
@@ -44,7 +45,7 @@ Future<void> shareInterviewIcs(
   final ics = buildInterviewIcs(
     title: 'Wawancara ${invite['jobTitle'] ?? ''} - ${invite['company'] ?? ''}',
     start: start,
-    location: mode == 'Video' ? 'Video call' : '${invite['location'] ?? ''}',
+    location: mode == 'Video' ? 'Panggilan video' : '${invite['location'] ?? ''}',
     description:
         'Mode: $mode\nPewawancara: ${invite['interviewer'] ?? '-'}\n${mode == 'Video' ? 'Tautan: ${invite['link'] ?? ''}' : ''}\n${invite['message'] ?? ''}',
     url: mode == 'Video' ? '${invite['link'] ?? ''}' : null,
@@ -219,7 +220,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
     },
     child: Scaffold(
       appBar: AppBar(
-        title: Text(isReschedule ? 'Ubah Opsi Jadwal' : 'Jadwalkan Wawancara'),
+        title: Text(isReschedule ? 'Ubah opsi jadwal' : 'Jadwalkan wawancara'),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -229,12 +230,11 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
             child: ListView(
               padding: pagePadding,
               children: [
-                PageTitle(
-                  isReschedule
-                      ? 'Kirim opsi jadwal baru'
-                      : 'Jadwalkan wawancara',
-                  subtitle:
-                      'Untuk ${widget.applicant['candidateName'] ?? 'pelamar'} · ${widget.applicant['jobTitle'] ?? ''}. Pelamar memilih salah satu slot.',
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Pill(
+                    '${widget.applicant['candidateName'] ?? 'Pelamar'} · ${widget.applicant['jobTitle'] ?? ''}',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 AppCard(
@@ -256,7 +256,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                             key: const ValueKey('add-slot'),
                             onPressed: _addSlot,
                             icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text('Tambah slot'),
+                            label: const Text('Tambah opsi'),
                           ),
                         ],
                       ),
@@ -264,7 +264,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
                           child: Text(
-                            'Belum ada slot. Tambahkan tanggal dan waktu yang kamu usulkan.',
+                            'Belum ada opsi jadwal.',
                             style: TextStyle(fontSize: 12, color: muted),
                           ),
                         ),
@@ -283,7 +283,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                             ),
                           ),
                           trailing: IconButton(
-                            tooltip: 'Hapus slot',
+                            tooltip: 'Hapus opsi jadwal',
                             onPressed: () => setState(() {
                               slots.removeAt(i);
                               dirty = true;
@@ -311,7 +311,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                         segments: const [
                           ButtonSegment(
                             value: 'Di kantor',
-                            label: Text('Kantor'),
+                            label: Text('Di kantor'),
                           ),
                           ButtonSegment(
                             value: 'Telepon',
@@ -368,7 +368,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                             return null;
                           },
                         ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       TextFormField(
                         controller: interviewer,
                         maxLength: 100,
@@ -377,6 +377,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                           labelText: 'Nama pewawancara (opsional)',
                         ),
                       ),
+                      const SizedBox(height: 10),
                       TextFormField(
                         controller: message,
                         maxLines: 3,
@@ -386,11 +387,6 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                           labelText: 'Pesan untuk pelamar (opsional)',
                           alignLabelWithHint: true,
                         ),
-                      ),
-                      const InfoNotice(
-                        icon: Icons.info_outline_rounded,
-                        text:
-                            'Status lamaran berubah menjadi Wawancara setelah pelamar mengonfirmasi salah satu slot.',
                       ),
                     ],
                   ),
@@ -451,9 +447,6 @@ class EmployerInterviewSection extends StatelessWidget {
         children: [
           SectionHeader(
             'Wawancara',
-            subtitle: linked
-                ? 'Kirim opsi jadwal dan pantau konfirmasi pelamar.'
-                : 'Jadwal dua arah hanya untuk pelamar akun LangkahKerja.',
             action: linked
                 ? TextButton(
                     onPressed: () => pushFeature(
@@ -468,13 +461,11 @@ class EmployerInterviewSection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (latest == null)
-            AppCard(
-              padding: const EdgeInsets.all(14),
+            const AppCard(
+              padding: EdgeInsets.all(14),
               child: Text(
-                linked
-                    ? 'Belum ada undangan wawancara untuk pelamar ini.'
-                    : 'Tambahkan pelamar ini melalui akun LangkahKerja agar ia dapat menerima dan mengonfirmasi jadwal.',
-                style: const TextStyle(fontSize: 12, color: muted, height: 1.5),
+                'Belum ada undangan wawancara.',
+                style: TextStyle(fontSize: 12, color: muted, height: 1.5),
               ),
             )
           else
@@ -625,7 +616,7 @@ class EmployerInterviewSection extends StatelessWidget {
                             Icons.calendar_month_outlined,
                             size: 17,
                           ),
-                          label: const Text('Simpan .ics'),
+                          label: const Text('Simpan ke kalender'),
                         ),
                     ],
                   ),
@@ -661,10 +652,7 @@ class SeekerInterviewCard extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(
-            'Undangan wawancara',
-            subtitle: 'Jadwal dari ${invite['company'] ?? job.company}.',
-          ),
+          const SectionHeader('Undangan wawancara'),
           const SizedBox(height: 8),
           AppCard(
             padding: const EdgeInsets.all(14),
@@ -754,7 +742,7 @@ class SeekerInterviewCard extends StatelessWidget {
                           Icons.calendar_month_outlined,
                           size: 17,
                         ),
-                        label: const Text('Simpan .ics'),
+                        label: const Text('Simpan ke kalender'),
                       ),
                       OutlinedButton(
                         onPressed: () => showModalBottomSheet<void>(
@@ -821,7 +809,7 @@ class _CountdownCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Wawancara dalam ${hours > 0 ? '$hours jam ' : ''}$minutes menit. Siapkan contekan di Simulasi Wawancara.',
+              'Wawancara dalam ${hours > 0 ? '$hours jam ' : ''}$minutes menit. Siapkan diri di Simulasi wawancara.',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,

@@ -54,34 +54,16 @@ class _ForumPageState extends State<ForumPage> {
       }
       return FeatureScaffold(
         title: 'Forum Karier',
-        children: [
-          if (store.features.moderator)
-            OutlinedButton.icon(
-              onPressed: () =>
-                  pushFeature(context, ModerationPage(store: store)),
-              icon: const Icon(Icons.shield_outlined),
-              label: const Text('Tinjau laporan'),
-            ),
-          if (store.features.blocked.isNotEmpty)
-            TextButton(
-              onPressed: store.features.unblockAll,
-              child: Text(
-                'Batalkan semua blokir (${store.features.blocked.length})',
-              ),
-            ),
-          PageTitle(
-            'Forum Karier',
-            subtitle:
-                'Berbagi pengalaman, bertanya, dan belajar dari pelamar maupun perusahaan.',
-            trailing: FilledButton.icon(
-              key: const ValueKey('forum-new'),
-              onPressed: () =>
-                  pushFeature(context, ForumComposePage(store: store)),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Buat'),
-            ),
+        actions: [
+          TextButton.icon(
+            key: const ValueKey('forum-new'),
+            onPressed: () =>
+                pushFeature(context, ForumComposePage(store: store)),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Buat'),
           ),
-          const SizedBox(height: 12),
+        ],
+        children: [
           TextField(
             controller: search,
             onChanged: (_) => setState(() {}),
@@ -136,13 +118,37 @@ class _ForumPageState extends State<ForumPage> {
               ],
             ),
           ),
+          if (store.features.moderator ||
+              store.features.blocked.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (store.features.moderator)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        pushFeature(context, ModerationPage(store: store)),
+                    icon: const Icon(Icons.shield_outlined, size: 18),
+                    label: const Text('Tinjau laporan'),
+                  ),
+                if (store.features.blocked.isNotEmpty)
+                  TextButton(
+                    onPressed: store.features.unblockAll,
+                    child: Text(
+                      'Batalkan blokir (${store.features.blocked.length})',
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           if (threads.isEmpty)
             EmptyState(
               icon: Icons.forum_outlined,
               title: 'Belum ada diskusi',
               message: followedOnly
-                  ? 'Ikuti utas yang menarik agar mudah ditemukan kembali di sini.'
+                  ? 'Ikuti diskusi agar mudah ditemukan kembali di sini.'
                   : 'Mulai diskusi pertama di kategori ini.',
               actionLabel: followedOnly ? null : 'Buat diskusi',
               onAction: followedOnly
@@ -157,8 +163,7 @@ class _ForumPageState extends State<ForumPage> {
           const SizedBox(height: 4),
           const InfoNotice(
             icon: Icons.shield_outlined,
-            text:
-                'Jaga kesantunan dan jangan bagikan data pribadi. Laporkan pelanggaran lewat ikon bendera. Moderator lokal dapat menyembunyikan konten.',
+            text: 'Jaga kesantunan dan hindari membagikan data pribadi.',
           ),
         ],
       );
@@ -327,8 +332,22 @@ class _ForumComposePageState extends State<ForumComposePage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Buat Diskusi')),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !dirty,
+    onPopInvokedWithResult: (didPop, _) async {
+      if (didPop) return;
+      final navigator = Navigator.of(context);
+      final discard = await confirmAction(
+        context,
+        title: 'Buang diskusi?',
+        message: 'Tulisan yang belum diterbitkan akan hilang.',
+        confirmLabel: 'Buang',
+        destructive: true,
+      );
+      if (discard && mounted) navigator.pop();
+    },
+    child: Scaffold(
+    appBar: AppBar(title: const Text('Buat diskusi')),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 880),
@@ -393,14 +412,14 @@ class _ForumComposePageState extends State<ForumComposePage> {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text(
-                        'Posting sebagai anonim',
+                        'Kirim sebagai anonim',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       subtitle: const Text(
-                        'Nama dan perusahaanmu tidak ditampilkan ke pengguna lain. Identitas tetap tersimpan untuk keperluan edit/hapus olehmu.',
+                        'Nama dan perusahaanmu disembunyikan. Identitas tetap tersimpan untuk ubah/hapus.',
                         style: TextStyle(fontSize: 11),
                       ),
                       value: anonymous,
@@ -433,6 +452,7 @@ class _ForumComposePageState extends State<ForumComposePage> {
           ),
         ),
       ),
+    ),
     ),
   );
 }
@@ -493,7 +513,7 @@ class _ForumThreadPageState extends State<ForumThreadPage> {
     final ok = await confirmAction(
       context,
       title: 'Hapus diskusi?',
-      message: 'Utas beserta seluruh balasannya akan dihapus.',
+      message: 'Diskusi beserta seluruh balasannya akan dihapus.',
       confirmLabel: 'Hapus',
       destructive: true,
     );
@@ -527,7 +547,7 @@ class _ForumThreadPageState extends State<ForumThreadPage> {
           body: const EmptyState(
             icon: Icons.forum_outlined,
             title: 'Diskusi tidak ditemukan',
-            message: 'Utas ini mungkin sudah dihapus.',
+            message: 'Diskusi ini mungkin sudah dihapus.',
           ),
         );
       }
@@ -614,34 +634,21 @@ class _ForumThreadPageState extends State<ForumThreadPage> {
                         style: const TextStyle(fontSize: 13.5, height: 1.6),
                       ),
                       const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                features.toggleThreadUpvote(widget.threadId),
-                            icon: Icon(
-                              upvoted
-                                  ? Icons.thumb_up_alt_rounded
-                                  : Icons.thumb_up_alt_outlined,
-                              size: 17,
-                            ),
-                            label: Text(
-                              'Dukung (${(thread['upvotes'] as List? ?? const []).length})',
-                            ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              features.toggleThreadUpvote(widget.threadId),
+                          icon: Icon(
+                            upvoted
+                                ? Icons.thumb_up_alt_rounded
+                                : Icons.thumb_up_alt_outlined,
+                            size: 17,
                           ),
-                          if (!followed)
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  features.toggleFollowThread(widget.threadId),
-                              icon: const Icon(
-                                Icons.bookmark_add_outlined,
-                                size: 17,
-                              ),
-                              label: const Text('Ikuti'),
-                            ),
-                        ],
+                          label: Text(
+                            'Dukung (${(thread['upvotes'] as List? ?? const []).length})',
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       SectionHeader('Balasan (${replies.length})'),

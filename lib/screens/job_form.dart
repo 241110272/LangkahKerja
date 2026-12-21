@@ -295,17 +295,15 @@ class _JobFormPageState extends State<JobFormPage> {
       ),
       body: Form(
         key: formKey,
-        child: SingleChildScrollView(
-          padding: pagePadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Isi informasi lowongan dengan jelas agar pencari kerja mudah memahaminya.',
-                style: TextStyle(fontSize: 13, color: muted, height: 1.5),
-              ),
-              const SizedBox(height: 18),
-              const _FormSection('Informasi lowongan'),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: SingleChildScrollView(
+              padding: pagePadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _FormSection('Informasi lowongan'),
               TextFormField(
                 key: const ValueKey('job-title'),
                 controller: title,
@@ -365,7 +363,7 @@ class _JobFormPageState extends State<JobFormPage> {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Cara kerja',
+                'Sistem kerja',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
@@ -458,10 +456,10 @@ class _JobFormPageState extends State<JobFormPage> {
                 ],
               ),
               const Padding(
-                padding: EdgeInsets.only(left: 4, top: 2, bottom: 10),
+                padding: EdgeInsets.only(left: 4, top: 4, bottom: 10),
                 child: Text(
-                  'Gaji kotor per bulan. Kosongkan jika belum dapat dicantumkan; lowongan tanpa gaji tidak dihitung memenuhi target penghasilan.',
-                  style: TextStyle(fontSize: 12, color: muted, height: 1.4),
+                  'Gaji kotor per bulan.',
+                  style: TextStyle(fontSize: 12, color: muted),
                 ),
               ),
               const Text(
@@ -511,6 +509,7 @@ class _JobFormPageState extends State<JobFormPage> {
                   return null;
                 },
               ),
+              const SizedBox(height: 10),
               TextFormField(
                 key: const ValueKey('job-growth-note'),
                 controller: growthNote,
@@ -534,15 +533,8 @@ class _JobFormPageState extends State<JobFormPage> {
                   hint: 'Flutter, Dart, Komunikasi',
                   icon: Icons.sell_outlined,
                 ),
-                // helperText is not supported by _decoration; shown below.
               ),
-              const Padding(
-                padding: EdgeInsets.only(left: 14, bottom: 6),
-                child: Text(
-                  'Pisahkan keahlian dengan koma.',
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-              ),
+              const SizedBox(height: 10),
               TextFormField(
                 key: const ValueKey('job-description'),
                 controller: description,
@@ -607,9 +599,8 @@ class _JobFormPageState extends State<JobFormPage> {
               const SizedBox(height: 12),
               if (applyMode == 'in_app')
                 const InfoNotice(
-                  icon: Icons.auto_awesome_outlined,
-                  text:
-                      'Pencari kerja mengirim lamaran langsung dari aplikasi. Lamaran dan profil akunnya muncul di tab Pelamar, lalu kamu bisa mengubah statusnya.',
+                  icon: Icons.inbox_outlined,
+                  text: 'Lamaran masuk langsung ke tab Pelamar.',
                 )
               else
                 TextFormField(
@@ -649,6 +640,8 @@ class _JobFormPageState extends State<JobFormPage> {
             ],
           ),
         ),
+      ),
+      ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

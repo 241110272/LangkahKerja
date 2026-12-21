@@ -455,25 +455,18 @@ class _JobDetailState extends State<JobDetail> {
             if (widget.preview)
               const InfoNotice(
                 icon: Icons.visibility_outlined,
-                text: 'Beginilah tampilan lowongan ini di mata pencari kerja.',
+                text: 'Tampilan lowongan untuk pencari kerja.',
               )
             else if (job.demo)
               const InfoNotice(
                 icon: Icons.science_outlined,
                 tone: BadgeTone.honey,
-                text:
-                    'Lowongan contoh untuk mencoba aplikasi. Ini bukan lowongan aktif.',
-              )
-            else
-              InfoNotice(
-                icon: Icons.verified_outlined,
-                text:
-                    'Sumber: ${job.source}. Periksa kembali informasi dan keabsahan lowongan di situs resminya sebelum melamar.',
+                text: 'Lowongan contoh, bukan lowongan aktif.',
               ),
             if (!job.demo && job.createdAt != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Ditayangkan ${material.formatMediumDate(DateTime.fromMillisecondsSinceEpoch(job.createdAt! * 1000).toLocal())}',
+                '${job.source} · Ditayangkan ${material.formatMediumDate(DateTime.fromMillisecondsSinceEpoch(job.createdAt! * 1000).toLocal())}',
                 style: const TextStyle(fontSize: 11, color: muted),
               ),
             ],
@@ -506,7 +499,7 @@ class _JobDetailState extends State<JobDetail> {
               icon: Icons.shield_outlined,
               tone: BadgeTone.honey,
               text:
-                  'Jaga keamanan saat melamar. Periksa identitas perusahaan lewat kanal resmi dan jangan pernah mengirim OTP, kata sandi, atau detail rekening kepada perekrut.',
+                  'Periksa kanal resmi perusahaan. Jangan kirim OTP, kata sandi, atau data rekening.',
             ),
             if (hidden)
               const InfoNotice(
@@ -555,7 +548,7 @@ class _JobDetailState extends State<JobDetail> {
                             if (context.mounted) {
                               showSnack(
                                 context,
-                                'Laporan diteruskan ke moderator lokal.',
+                                'Laporan diteruskan ke moderator.',
                               );
                             }
                           }
@@ -667,12 +660,6 @@ class _JobDetailState extends State<JobDetail> {
                   ),
                 )
               else ...[
-                InfoNotice(
-                  icon: Icons.flag_outlined,
-                  text:
-                      'Tetapkan target penghasilan untuk melihat alasan kecocokan lowongan ini dengan tujuanmu.',
-                ),
-                const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -683,7 +670,7 @@ class _JobDetailState extends State<JobDetail> {
                       initialJobId: job.id,
                     ),
                     icon: const Icon(Icons.flag_outlined, size: 18),
-                    label: const Text('Jadikan tujuan'),
+                    label: const Text('Jadikan tujuan di Jalur Sejahtera'),
                   ),
                 ),
               ],
@@ -701,9 +688,7 @@ class _JobDetailState extends State<JobDetail> {
                         )
                       : const Icon(Icons.picture_as_pdf_outlined, size: 18),
                   label: Text(
-                    letterBusy
-                        ? 'Menyiapkan surat...'
-                        : 'Generate surat lamaran',
+                    letterBusy ? 'Menyiapkan surat...' : 'Buat surat lamaran',
                   ),
                 ),
               ),
@@ -720,7 +705,7 @@ class _JobDetailState extends State<JobDetail> {
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Text(
-                              'Tes Seleksi Kerja',
+                              'Tes seleksi',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
@@ -795,13 +780,9 @@ class _JobDetailState extends State<JobDetail> {
                 job.applyInApp ? 'Status lamaran' : 'Catat lamaran',
                 subtitle: unavailable && !tracked
                     ? 'Penerimaan lamaran sudah berakhir.'
-                    : job.applyInApp
-                    ? (inAppApplied
-                          ? 'Status diperbarui oleh perusahaan. Kamu tetap bisa menambah catatan dan agenda.'
-                          : 'Kirim lamaran lewat tombol di bawah, lalu pantau statusnya di sini.')
-                    : 'Kamu memperbarui status ini sendiri, bukan perusahaan.',
+                    : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               if (unavailable && !tracked)
                 const SizedBox.shrink()
               else if (job.applyInApp)
@@ -815,26 +796,13 @@ class _JobDetailState extends State<JobDetail> {
                               color: pine,
                             ),
                             const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Lamaranmu sudah diterima perusahaan.',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Terakhir diperbarui oleh perusahaan.',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: muted,
-                                    ),
-                                  ),
-                                ],
+                            const Expanded(
+                              child: Text(
+                                'Lamaran sudah diterima perusahaan.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -842,11 +810,7 @@ class _JobDetailState extends State<JobDetail> {
                           ],
                         ),
                       )
-                    : const InfoNotice(
-                        icon: Icons.info_outline_rounded,
-                        text:
-                            'Lowongan ini menerima lamaran langsung di LangkahKerja. Tekan "Lamar lewat LangkahKerja" di bawah.',
-                      )
+                    : const SizedBox.shrink()
               else
                 DropdownButtonFormField<ApplicationStatus>(
                   key: ValueKey(
@@ -896,9 +860,7 @@ class _JobDetailState extends State<JobDetail> {
                           size: 18,
                         ),
                         label: Text(
-                          unread > 0
-                              ? 'Pesan Rekrutmen ($unread)'
-                              : 'Pesan Rekrutmen',
+                          unread > 0 ? 'Pesan ($unread)' : 'Pesan',
                         ),
                       ),
                     OutlinedButton.icon(
@@ -914,7 +876,7 @@ class _JobDetailState extends State<JobDetail> {
                         Icons.record_voice_over_outlined,
                         size: 18,
                       ),
-                      label: const Text('Simulasi Wawancara'),
+                      label: const Text('Simulasi wawancara'),
                     ),
                     if (offers.isNotEmpty)
                       OutlinedButton.icon(
@@ -960,11 +922,7 @@ class _JobDetailState extends State<JobDetail> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                SectionHeader(
-                  'Agenda berikutnya',
-                  subtitle:
-                      'Pengingat lokal untuk tindak lanjut atau wawancara.',
-                ),
+                const SectionHeader('Agenda berikutnya'),
                 const SizedBox(height: 10),
                 if (followUp != null)
                   AppCard(
@@ -993,7 +951,7 @@ class _JobDetailState extends State<JobDetail> {
                               ),
                               if (followUp.isBefore(DateTime.now()))
                                 const Text(
-                                  'Sudah lewat — perbarui jika perlu.',
+                                  'Terlewat',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: dangerColor,
@@ -1101,20 +1059,11 @@ class _JobDetailState extends State<JobDetail> {
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (job.applyInApp) ...[
-                        Text(
-                          inAppApplied
-                              ? 'Lamaran sudah terkirim. Status diperbarui oleh perusahaan.'
-                              : 'Lamaran dikirim langsung melalui LangkahKerja.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11, color: muted),
-                        ),
-                        const SizedBox(height: 6),
-                      ] else if (_canApply) ...[
+                      if (!job.applyInApp && _canApply) ...[
                         Text(
                           job.validApplyEmail != null
-                              ? 'Lamaran dikirim melalui email ${job.validApplyEmail}'
-                              : 'Lamaran dibuka di browser: ${job.applicationUri!.host}',
+                              ? job.validApplyEmail!
+                              : job.applicationUri!.host,
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 11, color: muted),
                         ),
@@ -1274,7 +1223,7 @@ class _ApplySheetState extends State<_ApplySheet> {
                   icon: Icons.quiz_outlined,
                   tone: BadgeTone.honey,
                   text:
-                      'Lowongan ini memiliki Tes Seleksi Kerja. Setelah lamaran terkirim, kamu akan diminta mengerjakan tes di aplikasi.',
+                      'Lowongan ini memiliki tes seleksi yang dikerjakan setelah lamaran terkirim.',
                 ),
               ],
               const SizedBox(height: 14),
@@ -1301,11 +1250,6 @@ class _ApplySheetState extends State<_ApplySheet> {
                   hintText: 'Contoh: Saya tertarik dan siap berdiskusi.',
                   alignLabelWithHint: true,
                 ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Data akun, nomor WhatsApp, dan pesanmu akan tampil di daftar Pelamar perusahaan sebagai pelamar nyata dari akun ini.',
-                style: TextStyle(fontSize: 11, color: muted, height: 1.45),
               ),
               const SizedBox(height: 14),
               FilledButton.icon(

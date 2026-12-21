@@ -10,8 +10,7 @@ import 'interview_simulation.dart';
 import 'jalur_sejahtera.dart';
 import 'talent_search.dart';
 
-/// Menu khusus pengembangan karier pelamar. Tidak mencampurkan alat karier
-/// dengan formulir data profil.
+/// Displays career growth tools separately from profile form fields.
 class CareerTab extends StatelessWidget {
   const CareerTab({
     super.key,
@@ -30,23 +29,29 @@ class CareerTab extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: store.features,
     builder: (context, _) {
-      final pendingInvites = store.features.pendingTalentInviteCount;
-      final card = store.features.myTalentCard;
+      final f = store.features;
+      final pendingInvites = f.pendingTalentInviteCount;
+      final card = f.myTalentCard;
       final cardVisible = card != null && card['visible'] == true;
-      final latestInterest = store.features.latestInterestResult;
-      final goal = store.features.growthGoal;
+      final latestInterest = f.latestInterestResult;
+      final goal = f.growthGoal;
+      final learningTotal = f.learning.length;
+      final learningDone = f.learning.intersection(f.learned).length;
+      final eventCount = f.events.length;
       return ListView(
         key: const PageStorageKey('karier-tab'),
         padding: pagePadding,
         children: [
-          const PageTitle(
-            'Karier',
-            subtitle: 'Tujuan, latihan, dan jaringan untuk karier yang tumbuh.',
-          ),
-          const SizedBox(height: 16),
+          const PageTitle('Karier'),
+          const SizedBox(height: 14),
           AppCard(
             key: const ValueKey('open-jalur-sejahtera'),
-            color: pine,
+            gradient: const LinearGradient(
+              colors: [pine, pineDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            padding: const EdgeInsets.all(18),
             onTap: () => _open(
               context,
               JalurSejahteraPage(store: store, onBrowseGoalJobs: onGoalJobs),
@@ -54,175 +59,172 @@ class CareerTab extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
                     Icons.trending_up_rounded,
                     color: honey,
-                    size: 22,
+                    size: 24,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (goal != null) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          margin: const EdgeInsets.only(bottom: 6),
+                          decoration: BoxDecoration(
+                            color: honey.withValues(alpha: .2),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            goal['hired'] == true
+                                ? 'Sedang berjalan'
+                                : 'Tujuan aktif',
+                            style: const TextStyle(
+                              color: honey,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                       const Text(
                         'Jalur Sejahtera',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 15,
+                          fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         goal == null
-                            ? 'Tetapkan tujuan, kerja layak, dan Dana Tenang.'
+                            ? 'Tujuan karier & Dana Tenang'
                             : goal['hired'] == true
-                            ? 'Pantau pertumbuhanmu di pekerjaan baru.'
-                            : 'Tujuan aktif: ${(goal['job'] as Map?)?['title'] ?? 'lihat rencana'}',
+                            ? 'Pantau perkembanganmu'
+                            : '${(goal['job'] as Map?)?['title'] ?? 'Lihat rencana'}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: sage,
                           fontSize: 12,
-                          height: 1.4,
+                          height: 1.35,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_rounded, color: honey, size: 20),
+                const SizedBox(width: 10),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: honey,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: pineDark,
+                    size: 18,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
           if (pendingInvites > 0) ...[
+            const SizedBox(height: 12),
             AppCard(
-              padding: const EdgeInsets.all(14),
-              onTap: () => _open(context, TalentInvitationsPage(store: store)),
-              child: Row(
-                children: [
-                  const Icon(Icons.mail_outline_rounded, color: pine),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '$pendingInvites undangan melamar menunggu',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Perusahaan tertarik dengan kartu kandidatmu.',
-                          style: TextStyle(fontSize: 11, color: muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: muted,
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: MenuTile(
+                icon: Icons.mail_outline_rounded,
+                iconBg: honeySoft,
+                iconColor: warningColor,
+                title: '$pendingInvites undangan melamar',
+                trailingBadge: StatusBadge(
+                  '$pendingInvites',
+                  tone: BadgeTone.honey,
+                ),
+                onTap: () => _open(context, TalentInvitationsPage(store: store)),
               ),
             ),
-            const SizedBox(height: 16),
           ],
-          const SectionHeader(
-            'Persiapan & pengembangan',
-            subtitle:
-                'Alat yang bisa dipakai kapan saja sebelum dan sesudah melamar.',
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 22),
+          const SectionHeader('Persiapan & pengembangan'),
+          const SizedBox(height: 10),
           AppCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
-                _CareerTile(
+                MenuTile(
                   icon: Icons.school_outlined,
                   title: 'Rencana belajar',
-                  subtitle: 'Latihan dari keahlian yang kamu pilih',
+                  subtitle: learningTotal == 0
+                      ? 'Latihan sesuai keahlian'
+                      : '$learningDone dari $learningTotal selesai',
                   onTap: () => _open(context, LearningPage(store: store)),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                _CareerTile(
+                const Divider(indent: 66, endIndent: 16),
+                MenuTile(
                   icon: Icons.record_voice_over_outlined,
-                  title: 'Simulasi Wawancara',
-                  subtitle: 'Bank cerita STAR, latihan berwaktu, contekan PDF',
+                  title: 'Simulasi wawancara',
+                  subtitle: 'Latihan 90 detik & cerita STAR',
                   onTap: () =>
                       _open(context, InterviewSimulationPage(store: store)),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                _CareerTile(
+                const Divider(indent: 66, endIndent: 16),
+                MenuTile(
                   icon: Icons.quiz_outlined,
-                  title: 'Tes Minat Karier',
+                  title: 'Tes minat karier',
                   subtitle: latestInterest == null
-                      ? 'Kenali minat dan lowongan yang mungkin sesuai'
-                      : 'Hasil terakhir: ${latestInterest['topCode'] ?? '-'}',
+                      ? 'Kenali minat kariermu'
+                      : 'Kode RIASEC: ${latestInterest['topCode'] ?? '-'}',
                   onTap: () => _open(context, InterestTestPage(store: store)),
                 ),
-                const Divider(indent: 16, endIndent: 16),
-                _CareerTile(
+                const Divider(indent: 66, endIndent: 16),
+                MenuTile(
                   icon: Icons.badge_outlined,
-                  title: 'Kartu Kandidat',
+                  title: 'Kartu kandidat',
                   subtitle: cardVisible
-                      ? 'Tampil di Pencarian Kandidat'
-                      : 'Tersembunyi — aktifkan agar perusahaan dapat mengundangmu',
+                      ? 'Tampil di pencarian kandidat'
+                      : 'Aktifkan agar bisa diundang perusahaan',
+                  trailingBadge: StatusBadge(
+                    cardVisible ? 'Aktif' : 'Tersembunyi',
+                    tone: cardVisible ? BadgeTone.success : BadgeTone.neutral,
+                  ),
                   onTap: () => _open(context, TalentCardPage(store: store)),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          if (onEvents != null)
+          if (onEvents != null) ...[
+            const SizedBox(height: 12),
             AppCard(
-              padding: EdgeInsets.zero,
-              child: _CareerTile(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: MenuTile(
                 icon: Icons.event_outlined,
+                iconBg: infoSoft,
+                iconColor: infoColor,
                 title: 'Acara rekrutmen',
-                subtitle: 'Jelajahi bursa kerja dan webinar',
+                subtitle: eventCount > 0
+                    ? '$eventCount acara tersedia'
+                    : 'Bursa kerja & webinar',
                 onTap: onEvents!,
               ),
             ),
+          ],
         ],
       );
     },
-  );
-}
-
-class _CareerTile extends StatelessWidget {
-  const _CareerTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(
-      title,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-    ),
-    subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-    trailing: const Icon(Icons.chevron_right, size: 20, color: muted),
-    onTap: onTap,
   );
 }

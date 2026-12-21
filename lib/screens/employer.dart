@@ -148,11 +148,8 @@ class EmployerJobsTab extends StatelessWidget {
         key: const PageStorageKey('employer-jobs-tab'),
         padding: pagePadding,
         children: [
-          const PageTitle(
-            'Lowongan',
-            subtitle: 'Kelola lowongan yang kamu pasang untuk pencari kerja.',
-          ),
-          const SizedBox(height: 16),
+          const PageTitle('Lowongan'),
+          const SizedBox(height: 14),
           ...[
             SizedBox(
               width: double.infinity,
@@ -171,13 +168,13 @@ class EmployerJobsTab extends StatelessWidget {
                   context,
                   MaterialPageRoute<void>(
                     builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Acara Rekrutmen')),
+                      appBar: AppBar(title: const Text('Acara rekrutmen')),
                       body: EmployerEventsView(store: store),
                     ),
                   ),
                 ),
                 icon: const Icon(Icons.event_outlined, size: 18),
-                label: const Text('Acara Rekrutmen'),
+                label: const Text('Acara rekrutmen'),
               ),
             ),
             const SizedBox(height: 18),
@@ -188,11 +185,10 @@ class EmployerJobsTab extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           if (jobs.isEmpty)
-            EmptyState(
+            const EmptyState(
               icon: Icons.post_add_rounded,
               title: 'Belum ada lowongan',
-              message:
-                  'Pasang lowongan pertama agar pencari kerja di LangkahKerja bisa menemukannya.',
+              message: 'Pasang lowongan pertamamu untuk mulai merekrut.',
             )
           else
             for (final job in jobs.reversed)
@@ -481,16 +477,12 @@ class ApplicantsTabState extends State<ApplicantsTab> {
             .contains(query);
       }).toList();
       final total = store.employerApplicants.length;
-      final filtering =
-          effectiveJob != 'all' || selectedStatus != 'all' || query.isNotEmpty;
       return ListView(
         key: const PageStorageKey('employer-applicants-tab'),
         padding: pagePadding,
         children: [
           PageTitle(
             'Pelamar',
-            subtitle:
-                'Catat pelamar yang masuk lewat lowongan atau kontak perusahaan.',
             trailing: hasJobs && total > 0
                 ? FilledButton.icon(
                     onPressed: () => _openApplicantSheet(effectiveJob),
@@ -499,7 +491,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
                   )
                 : null,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -511,7 +503,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
                 ),
               ),
               icon: const Icon(Icons.person_search_outlined, size: 18),
-              label: const Text('Cari Kandidat'),
+              label: const Text('Cari kandidat'),
             ),
           ),
           const SizedBox(height: 14),
@@ -519,8 +511,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
             EmptyState(
               icon: Icons.people_outline_rounded,
               title: 'Belum ada pelamar',
-              message:
-                  'Pasang lowongan terlebih dahulu, lalu catat pelamar yang mengirim lamaran lewat tautan atau email lowonganmu.',
+              message: 'Pasang lowongan terlebih dahulu untuk mengelola pelamar.',
               actionLabel: 'Pasang lowongan',
               onAction: widget.onPostJob,
             )
@@ -529,8 +520,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
               EmptyState(
                 icon: Icons.people_outline_rounded,
                 title: 'Belum ada pelamar',
-                message:
-                    'Catat pelamar yang mengirim lamaran lewat tautan atau email lowonganmu agar mudah dipantau.',
+                message: 'Pelamar yang masuk atau dicatat manual tampil di sini.',
                 actionLabel: 'Tambah pelamar',
                 onAction: () => _openApplicantSheet(effectiveJob),
               )
@@ -641,14 +631,6 @@ class ApplicantsTabState extends State<ApplicantsTab> {
                       ),
                     ),
                   ),
-              if (filtering && applicants.isNotEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 4),
-                  child: Text(
-                    'Filter diterapkan pada daftar pelamar.',
-                    style: TextStyle(fontSize: 11, color: muted),
-                  ),
-                ),
             ],
           ],
         ],
@@ -891,12 +873,7 @@ class _ApplicantSheetState extends State<_ApplicantSheet> {
                   'Tambah pelamar',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Catat pelamar yang melamar lewat tautan atau email lowongan.',
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   initialValue: selectedJobId,
                   isExpanded: true,
@@ -981,6 +958,7 @@ class _ApplicantSheetState extends State<_ApplicantSheet> {
                   children: [
                     for (final option in const [
                       'Ditinjau',
+                      'Tes',
                       'Wawancara',
                       'Diterima',
                       'Ditolak',
@@ -1102,11 +1080,8 @@ class _EmployerProfileTabState extends State<EmployerProfileTab> {
       key: const PageStorageKey('employer-profile-tab'),
       padding: pagePadding,
       children: [
-        const PageTitle(
-          'Profil',
-          subtitle: 'Informasi perusahaan yang dipakai saat memasang lowongan.',
-        ),
-        const SizedBox(height: 16),
+        const PageTitle('Profil'),
+        const SizedBox(height: 14),
         AppCard(
           child: Row(
             children: [
@@ -1155,11 +1130,7 @@ class _EmployerProfileTabState extends State<EmployerProfileTab> {
           ),
         ),
         const SizedBox(height: 22),
-        const SectionHeader(
-          'Profil perusahaan',
-          subtitle:
-              'Nama perusahaan otomatis terisi saat kamu memasang lowongan.',
-        ),
+        const SectionHeader('Profil perusahaan'),
         const SizedBox(height: 10),
         AppCard(
           child: Form(

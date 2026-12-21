@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/job_store.dart';
 import '../theme.dart';
+import '../widgets/feature_ui.dart';
 import '../widgets/ui.dart';
 
 class AutoChecklistItem {
@@ -15,42 +16,42 @@ const autoChecklist = <AutoChecklistItem>[
   AutoChecklistItem(
     'profile_complete',
     'Lengkapi profil dan kontak',
-    'Nama, nomor telepon, dan alamat sudah terisi di Profil.',
+    'Nama, nomor telepon, dan alamat.',
   ),
   AutoChecklistItem(
     'photo_ready',
-    'Tambahkan foto profil 1:1',
-    'Foto profil dipakai otomatis untuk pasfoto 3×4.',
+    'Tambahkan foto profil',
+    'Dipakai untuk pasfoto 3×4.',
   ),
   AutoChecklistItem(
     'experience_ready',
-    'Tulis pendidikan atau riwayat pekerjaan',
-    'Data ini otomatis masuk ke CV dan surat lamaran.',
+    'Isi pendidikan atau pengalaman',
+    'Masuk ke CV dan surat lamaran.',
   ),
   AutoChecklistItem(
     'job_saved',
     'Simpan minimal satu lowongan',
-    'Lowongan tersimpan memudahkanmu membuat surat lamaran.',
+    'Memudahkan perbandingan dan surat lamaran.',
   ),
   AutoChecklistItem(
     'application_started',
     'Kirim atau catat satu lamaran',
-    'Lamaran bisa dikirim langsung atau dicatat manual.',
+    'Lewat aplikasi atau catatan pribadi.',
   ),
   AutoChecklistItem(
     'agenda_set',
     'Atur satu agenda lamaran',
-    'Agenda membantu mengingat tindak lanjut dan wawancara.',
+    'Tindak lanjut atau jadwal wawancara.',
   ),
   AutoChecklistItem(
     'cv_generated',
-    'Buat CV PDF dari profil',
-    'Otomatis tercentang setelah CV berhasil dibuat.',
+    'Buat CV PDF',
+    'Dari menu Dokumen lamaran di Profil.',
   ),
   AutoChecklistItem(
     'letter_generated',
     'Buat surat lamaran PDF',
-    'Otomatis tercentang setelah surat lamaran dibuat.',
+    'Dari lowongan tersimpan atau detail lowongan.',
   ),
 ];
 
@@ -81,78 +82,57 @@ class CareerGuide extends StatelessWidget {
       final done = autoChecklist
           .where((item) => isAutoChecklistDone(store, item.id))
           .length;
-      return Scaffold(
-        appBar: AppBar(title: const Text('Progres persiapan')),
-        body: ListView(
-          padding: pagePadding,
-          children: [
-            const PageTitle(
-              'Progres persiapanmu.',
-              subtitle:
-                  'Semua langkah tercentang otomatis dari aktivitasmu di aplikasi. Tidak perlu mencentang manual.',
-            ),
-            const SizedBox(height: 16),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Persiapan kerja',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
+      return FeatureScaffold(
+        title: 'Progres persiapan',
+        children: [
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Persiapan kerja',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      StatusBadge(
-                        '$done dari ${autoChecklist.length}',
-                        tone: done == autoChecklist.length
-                            ? BadgeTone.success
-                            : BadgeTone.neutral,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  LinearProgressIndicator(
-                    value: done / autoChecklist.length,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(8),
-                    backgroundColor: sage,
-                    color: pine,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            AppCard(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(
-                children: [
-                  for (
-                    var index = 0;
-                    index < autoChecklist.length;
-                    index++
-                  ) ...[
-                    if (index > 0) const Divider(indent: 16, endIndent: 16),
-                    _AutoChecklistTile(
-                      item: autoChecklist[index],
-                      done: isAutoChecklistDone(store, autoChecklist[index].id),
+                    ),
+                    StatusBadge(
+                      '$done dari ${autoChecklist.length}',
+                      tone: done == autoChecklist.length
+                          ? BadgeTone.success
+                          : BadgeTone.neutral,
                     ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                AppProgressBar(value: done / autoChecklist.length),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                for (
+                  var index = 0;
+                  index < autoChecklist.length;
+                  index++
+                ) ...[
+                  if (index > 0) const Divider(indent: 16, endIndent: 16),
+                  _AutoChecklistTile(
+                    item: autoChecklist[index],
+                    done: isAutoChecklistDone(store, autoChecklist[index].id),
+                  ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 14),
-            const InfoNotice(
-              icon: Icons.auto_awesome_outlined,
-              text:
-                  'Centang muncul sendiri saat kamu melengkapi profil, menyimpan lowongan, melamar, mengatur agenda, atau membuat CV dan surat lamaran.',
-            ),
-          ],
-        ),
+          ),
+        ],
       );
     },
   );
@@ -184,7 +164,7 @@ class _AutoChecklistTile extends StatelessWidget {
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: done ? ink : muted,
+        color: done ? muted : ink,
       ),
     ),
     subtitle: Text(

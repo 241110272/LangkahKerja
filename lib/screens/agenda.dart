@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/job_store.dart';
 import '../theme.dart';
+import '../widgets/feature_ui.dart';
 import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
 import 'detail.dart';
@@ -35,112 +36,111 @@ class AgendaPage extends StatelessWidget {
       final upcoming = <MapEntry<String, DateTime>>[];
       final past = <MapEntry<String, DateTime>>[];
       for (final entry in store.followUps.entries) {
+        if (!store.applicationJobs.containsKey(entry.key)) continue;
         (entry.value.isAfter(now) ? upcoming : past).add(entry);
       }
       upcoming.sort((a, b) => a.value.compareTo(b.value));
       past.sort((a, b) => b.value.compareTo(a.value));
-      return Scaffold(
-        appBar: AppBar(title: const Text('Agenda')),
-        body: ListView(
-          padding: pagePadding,
-          children: [
-            const PageTitle(
-              'Agenda lamaran',
-              subtitle:
-                  'Pengingat tindak lanjut dan wawancara yang kamu catat.',
-            ),
-            const SizedBox(height: 16),
-            if (interviews.isNotEmpty) ...[
-              SectionHeader('Wawancara terkonfirmasi (${interviews.length})'),
-              const SizedBox(height: 8),
-              for (final invite in interviews)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppCard(
-                    padding: const EdgeInsets.all(14),
-                    onTap: () {
-                      final job =
-                          store.applicationJobs['${invite['jobId']}'] ??
-                          store.jobs
-                              .where((j) => j.id == invite['jobId'])
-                              .firstOrNull;
-                      if (job != null) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => JobDetail(job: job, store: store),
-                          ),
-                        );
-                      }
-                    },
-                    child: Row(
-                      children: [
-                        const Icon(Icons.video_call_outlined, color: pine),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${invite['jobTitle'] ?? 'Wawancara'} · ${invite['company'] ?? ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${formatDateTime(context, DateTime.parse('${invite['chosenStart']}').toLocal())} · ${invite['mode'] ?? ''}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: muted,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+      return FeatureScaffold(
+        title: 'Agenda',
+        children: [
+          if (interviews.isNotEmpty) ...[
+            SectionHeader('Wawancara terkonfirmasi (${interviews.length})'),
+            const SizedBox(height: 8),
+            for (final invite in interviews)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AppCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () {
+                    final job =
+                        store.applicationJobs['${invite['jobId']}'] ??
+                        store.jobs
+                            .where((j) => j.id == invite['jobId'])
+                            .firstOrNull;
+                    if (job != null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => JobDetail(job: job, store: store),
                         ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: muted,
+                      );
+                    }
+                  },
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: sage,
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                      ],
-                    ),
+                        child: Icon(
+                          '${invite['mode'] ?? ''}'.toLowerCase().contains(
+                                'video',
+                              )
+                              ? Icons.video_call_outlined
+                              : Icons.location_on_outlined,
+                          color: pine,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${invite['jobTitle'] ?? 'Wawancara'} · ${invite['company'] ?? ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${formatDateTime(context, DateTime.parse('${invite['chosenStart']}').toLocal())} · ${invite['mode'] ?? ''}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: muted,
+                      ),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 6),
-            ],
-            if (upcoming.isEmpty && past.isEmpty && interviews.isEmpty)
-              const EmptyState(
-                icon: Icons.event_available_outlined,
-                title: 'Belum ada agenda',
-                message:
-                    'Buka detail lowongan yang sudah dicatat, lalu pilih Atur agenda untuk menambah tanggal penting.',
               ),
-            if (upcoming.isNotEmpty) ...[
-              SectionHeader('Akan datang (${upcoming.length})'),
-              const SizedBox(height: 8),
-              for (final entry in upcoming)
-                _AgendaTile(entry: entry, store: store),
-            ],
-            if (past.isNotEmpty) ...[
-              if (upcoming.isNotEmpty) const SizedBox(height: 18),
-              SectionHeader('Sudah lewat (${past.length})'),
-              const SizedBox(height: 8),
-              for (final entry in past) _AgendaTile(entry: entry, store: store),
-            ],
-            if (upcoming.isNotEmpty || past.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              const Text(
-                'Pengingat notifikasi diatur per perangkat dan dapat tertunda oleh pengaturan baterai atau sistem.',
-                style: TextStyle(fontSize: 11, color: muted, height: 1.5),
-              ),
-            ],
+            const SizedBox(height: 6),
           ],
-        ),
+          if (upcoming.isEmpty && past.isEmpty && interviews.isEmpty)
+            const EmptyState(
+              icon: Icons.event_available_outlined,
+              title: 'Belum ada agenda',
+              message: 'Atur agenda dari detail lamaran yang sudah dicatat.',
+            ),
+          if (upcoming.isNotEmpty) ...[
+            SectionHeader('Akan datang (${upcoming.length})'),
+            const SizedBox(height: 8),
+            for (final entry in upcoming)
+              _AgendaTile(entry: entry, store: store),
+          ],
+          if (past.isNotEmpty) ...[
+            if (upcoming.isNotEmpty) const SizedBox(height: 18),
+            SectionHeader('Terlewat (${past.length})'),
+            const SizedBox(height: 8),
+            for (final entry in past) _AgendaTile(entry: entry, store: store),
+          ],
+        ],
       );
     },
   );
@@ -194,7 +194,7 @@ class _AgendaTile extends StatelessWidget {
                   ),
                   if (overdue)
                     const Text(
-                      'Sudah lewat — perbarui bila perlu.',
+                      'Terlewat',
                       style: TextStyle(fontSize: 11, color: dangerColor),
                     ),
                 ],

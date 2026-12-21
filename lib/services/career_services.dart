@@ -617,7 +617,7 @@ Future<Uint8List> buildOfferSummaryPdf(Map<String, dynamic> offer) async {
           style: _pdfBody(),
         ),
         if (benefits.isNotEmpty)
-          pw.Text('Benefit: $benefits', style: _pdfBody()),
+          pw.Text('Tunjangan: $benefits', style: _pdfBody()),
         if ('${offer['notes'] ?? ''}'.trim().isNotEmpty) ...[
           pw.SizedBox(height: 8),
           pw.Text('Catatan: ${offer['notes']}', style: _pdfBody()),

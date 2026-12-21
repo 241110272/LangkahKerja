@@ -6,6 +6,7 @@ import '../services/exports.dart';
 import '../services/job_store.dart';
 import '../services/reminders.dart';
 import '../theme.dart';
+import '../widgets/feature_ui.dart';
 import '../widgets/ui.dart';
 
 class DataPrivacyPage extends StatefulWidget {
@@ -30,10 +31,7 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
       if (mounted) showSnack(context, error.message);
     } catch (_) {
       if (mounted) {
-        showSnack(
-          context,
-          'Tindakan belum berhasil. Data tidak dihapus tanpa konfirmasi. Coba lagi.',
-        );
+        showSnack(context, 'Tindakan gagal diproses. Coba lagi.');
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -93,101 +91,72 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Data & privasi')),
-    body: ListView(
-      padding: pagePadding,
-      children: [
-        const PageTitle(
-          'Datamu, kendalimu.',
-          subtitle:
-              'Cadangan memuat data akun yang sedang masuk. Berkas ekspor tidak dienkripsi, jadi simpan di tempat aman.',
-        ),
-        const SizedBox(height: 16),
-        const InfoNotice(
-          icon: Icons.lock_outline_rounded,
-          text:
-              'Data akun dan lowongan tersimpan di database lokal perangkat ini. Tidak ada sinkronisasi ke server.',
-        ),
-        const SizedBox(height: 16),
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.download_outlined),
-                title: const Text(
-                  'Ekspor cadangan JSON',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                subtitle: const Text(
-                  'Untuk memulihkan data akun di perangkat lain',
-                  style: TextStyle(fontSize: 12),
-                ),
-                enabled: !busy,
-                onTap: () => _run(
-                  () => shareDocument(
-                    context,
-                    store.exportBackup(),
-                    'langkahkerja-backup.json',
-                    'application/json',
-                  ),
-                ),
-              ),
-              if (isSeeker) ...[
-                const Divider(indent: 16, endIndent: 16),
-                ListTile(
-                  leading: const Icon(Icons.table_view_outlined),
-                  title: const Text(
-                    'Ekspor lamaran CSV',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: const Text(
-                    'Dapat dibuka di aplikasi spreadsheet',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  enabled: !busy,
-                  onTap: () => _run(
-                    () => shareDocument(
-                      context,
-                      applicationsCsv(store),
-                      'langkahkerja-lamaran.csv',
-                      'text/csv',
+  Widget build(BuildContext context) => FeatureScaffold(
+    title: 'Data & privasi',
+    children: [
+      const InfoNotice(
+        icon: Icons.lock_outline_rounded,
+        text:
+            'Data tersimpan di perangkat ini. Simpan berkas cadangan di tempat aman karena tidak dienkripsi.',
+      ),
+      const SizedBox(height: 16),
+      AppCard(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          children: [
+            MenuTile(
+              icon: Icons.download_outlined,
+              title: 'Ekspor cadangan JSON',
+              subtitle: 'Untuk memulihkan data akun',
+              onTap: busy
+                  ? null
+                  : () => _run(
+                      () => shareDocument(
+                        context,
+                        store.exportBackup(),
+                        'langkahkerja-backup.json',
+                        'application/json',
+                      ),
                     ),
-                  ),
-                ),
-              ],
-              const Divider(indent: 16, endIndent: 16),
-              ListTile(
-                leading: const Icon(Icons.upload_file_outlined),
-                title: const Text(
-                  'Pulihkan cadangan JSON',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                subtitle: const Text(
-                  'Mengganti data akun ini setelah konfirmasi',
-                  style: TextStyle(fontSize: 12),
-                ),
-                enabled: !busy,
-                onTap: () => _run(_restore),
+            ),
+            if (isSeeker) ...[
+              const Divider(indent: 66, endIndent: 16),
+              MenuTile(
+                icon: Icons.table_view_outlined,
+                title: 'Ekspor lamaran CSV',
+                subtitle: 'Format spreadsheet',
+                onTap: busy
+                    ? null
+                    : () => _run(
+                        () => shareDocument(
+                          context,
+                          applicationsCsv(store),
+                          'langkahkerja-lamaran.csv',
+                          'text/csv',
+                        ),
+                      ),
               ),
             ],
-          ),
+            const Divider(indent: 66, endIndent: 16),
+            MenuTile(
+              icon: Icons.upload_file_outlined,
+              title: 'Pulihkan cadangan JSON',
+              subtitle: 'Mengganti data akun setelah konfirmasi',
+              onTap: busy ? null : () => _run(_restore),
+            ),
+          ],
         ),
-        if (isSeeker) ...[
-          const SizedBox(height: 16),
-          AppCard(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.history_rounded),
-                  title: const Text(
-                    'Hapus riwayat pencarian',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                  ),
-                  enabled: !busy,
-                  onTap: () => _run(() async {
+      ),
+      if (isSeeker) ...[
+        const SizedBox(height: 14),
+        AppCard(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: MenuTile(
+            icon: Icons.history_rounded,
+            title: 'Hapus riwayat pencarian',
+            onTap: busy
+                ? null
+                : () => _run(() async {
                     final yes = await confirmAction(
                       context,
                       title: 'Hapus riwayat pencarian?',
@@ -203,40 +172,26 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
                       showSnack(context, 'Riwayat pencarian dihapus.');
                     }
                   }),
-                ),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        AppCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: ListTile(
-            leading: const Icon(
-              Icons.delete_outline_rounded,
-              color: dangerColor,
-            ),
-            title: const Text(
-              'Hapus data akun',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: dangerColor,
-              ),
-            ),
-            subtitle: const Text(
-              'Mengosongkan data akun ini tanpa menghapus akun',
-              style: TextStyle(fontSize: 12),
-            ),
-            enabled: !busy,
-            onTap: () => _run(_clearData),
           ),
         ),
-        if (busy) ...[
-          const SizedBox(height: 18),
-          const Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
-        ],
       ],
-    ),
+      const SizedBox(height: 14),
+      AppCard(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: MenuTile(
+          icon: Icons.delete_outline_rounded,
+          iconBg: dangerSoft,
+          iconColor: dangerColor,
+          title: 'Hapus data akun',
+          titleColor: dangerColor,
+          subtitle: 'Kosongkan data tanpa menghapus akun',
+          onTap: busy ? null : () => _run(_clearData),
+        ),
+      ),
+      if (busy) ...[
+        const SizedBox(height: 18),
+        const Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+      ],
+    ],
   );
 }

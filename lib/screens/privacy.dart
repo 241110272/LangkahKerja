@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config.dart';
 import '../theme.dart';
+import '../widgets/feature_ui.dart';
 
 const privacySections = <String, String>{
   'Pengelola dan kontak':
@@ -10,7 +11,7 @@ const privacySections = <String, String>{
   'Pemisahan data akun dan lamaran':
       'Setiap akun hanya melihat data miliknya sendiri. Lowongan yang dipasang akun perusahaan dapat dilihat oleh akun pencari kerja di perangkat yang sama. Saat pencari kerja mengirim lamaran lewat LangkahKerja, nama, email, nomor WhatsApp (bila diisi), dan pesannya dibagikan kepada perusahaan pemilik lowongan. Status lamaran diperbarui perusahaan dan tercermin di akun pelamar. Keluar dari akun tidak menghapus data; menghapus akun akan menghapus data dan lamaran terkait dari perangkat.',
   'Lowongan dan lamaran':
-      'Semua lowongan berasal dari akun perusahaan yang terdaftar di LangkahKerja pada perangkat ini; aplikasi tidak lagi mengambil lowongan dari situs luar. Saat melamar lewat LangkahKerja, data akun dan pesan pelamar dibagikan kepada perusahaan pemilik lowongan. Patokan UMP pada ringkasan lowongan adalah referensi umum, bukan ketentuan resmi perusahaan.',
+      'Semua lowongan berasal dari akun perusahaan yang terdaftar di LangkahKerja pada perangkat ini. Saat melamar lewat LangkahKerja, data akun dan pesan pelamar dibagikan kepada perusahaan pemilik lowongan. Patokan UMP pada ringkasan lowongan adalah referensi umum, bukan ketentuan resmi perusahaan.',
   'Jalur Sejahtera dan informasi kerja layak':
       'Tujuan karier, target penghasilan, catatan Dana Tenang, dan Tinjauan Tumbuh bersifat pribadi untuk akunmu dan tersimpan lokal di perangkat. Gaji, tunjangan, jam kerja, dan peluang tumbuh pada lowongan dinyatakan sendiri oleh perusahaan dan belum diverifikasi. LangkahKerja tidak terhubung ke rekening bank, tidak memproses transaksi keuangan, dan tidak memberikan nasihat keuangan atau investasi.',
   'Dokumen dan foto':
@@ -29,37 +30,25 @@ class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Kebijakan privasi')),
-    body: ListView(
-      padding: pagePadding,
-      children: [
-        const Text(
-          'Privasi, dalam kendalimu.',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.8,
-          ),
+  Widget build(BuildContext context) => FeatureScaffold(
+    title: 'Kebijakan privasi',
+    children: [
+      for (final entry in privacySections.entries) ...[
+        Text(
+          entry.key,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        SelectableText(
+          entry.value,
+          style: const TextStyle(fontSize: 13, color: muted, height: 1.7),
         ),
         const SizedBox(height: 18),
-        for (final entry in privacySections.entries) ...[
-          Text(
-            entry.key,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
-          SelectableText(
-            entry.value,
-            style: const TextStyle(fontSize: 13, color: muted, height: 1.7),
-          ),
-          const SizedBox(height: 20),
-        ],
-        const Text(
-          'Kontak: ${AppConfig.supportEmail}',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
       ],
-    ),
+      const Text(
+        'Kontak: ${AppConfig.supportEmail}',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
+    ],
   );
 }

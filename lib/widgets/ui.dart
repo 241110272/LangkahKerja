@@ -122,7 +122,7 @@ class AppHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 14, 16, 10),
+    padding: const EdgeInsets.fromLTRB(20, 10, 12, 6),
     child: Row(
       children: [
         const Expanded(
@@ -191,7 +191,9 @@ class PageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: subtitle == null
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
     children: [
       Expanded(
         child: Column(
@@ -199,13 +201,7 @@ class PageTitle extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 28,
-                height: 1.1,
-                letterSpacing: -1.2,
-                fontWeight: FontWeight.w800,
-                color: ink,
-              ),
+              style: AppText.display,
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 5),
@@ -227,10 +223,17 @@ class PageTitle extends StatelessWidget {
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.subtitle, this.action});
+  const SectionHeader(
+    this.title, {
+    super.key,
+    this.subtitle,
+    this.action,
+    this.badge,
+  });
   final String title;
   final String? subtitle;
   final Widget? action;
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -240,14 +243,16 @@ class SectionHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.4,
-                color: ink,
-              ),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    style: AppText.section,
+                  ),
+                ),
+                if (badge != null) ...[const SizedBox(width: 8), badge!],
+              ],
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 2),
@@ -271,26 +276,153 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(18),
     this.onTap,
     this.color = Colors.white,
+    this.gradient,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final Color color;
+  final Gradient? gradient;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: color,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: line),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: onTap == null
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(20);
+    final isDark = gradient != null || color == pine || color == pineDark;
+    final content = onTap == null
         ? Padding(padding: padding, child: child)
         : InkWell(
             onTap: onTap,
             child: Padding(padding: padding, child: child),
+          );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: isDark || color != Colors.white ? null : cardShadow,
+      ),
+      child: Material(
+        color: gradient == null ? color : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: isDark ? BorderSide.none : const BorderSide(color: line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: gradient == null
+            ? content
+            : Ink(
+                decoration: BoxDecoration(
+                  gradient: gradient,
+                  borderRadius: radius,
+                ),
+                child: content,
+              ),
+      ),
+    );
+  }
+}
+
+class MenuTile extends StatelessWidget {
+  const MenuTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailingBadge,
+    this.iconBg = sage,
+    this.iconColor = pine,
+    this.titleColor,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailingBadge;
+  final Color iconBg;
+  final Color iconColor;
+  final Color? titleColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, size: 20, color: iconColor),
           ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: titleColor ?? ink,
+                      ),
+                    ),
+                    ?trailingBadge,
+                  ],
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: muted,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.chevron_right_rounded, size: 20, color: muted),
+        ],
+      ),
+    ),
+  );
+}
+
+class AppProgressBar extends StatelessWidget {
+  const AppProgressBar({
+    super.key,
+    required this.value,
+    this.color,
+    this.backgroundColor = sage,
+    this.minHeight = 8,
+  });
+  final double value;
+  final Color? color;
+  final Color backgroundColor;
+  final double minHeight;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(99),
+    child: LinearProgressIndicator(
+      value: value.clamp(0.0, 1.0),
+      minHeight: minHeight,
+      backgroundColor: backgroundColor,
+      color: color ?? pine,
+    ),
   );
 }
 
@@ -310,6 +442,7 @@ class StatusBadge extends StatelessWidget {
       'Interview' ||
       'Sudah dilamar' ||
       'Tes' ||
+      'Tes seleksi' ||
       'Tes Seleksi' => BadgeTone.info,
       'Ditinjau' || 'Akan dilamar' || 'Contoh' => BadgeTone.warning,
       _ => BadgeTone.neutral,
@@ -327,10 +460,10 @@ class StatusBadge extends StatelessWidget {
       BadgeTone.neutral => (sage, pine),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
         label,
@@ -578,30 +711,19 @@ class SupportTiles extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Column(
       children: [
-        ListTile(
-          leading: const Icon(Icons.privacy_tip_outlined),
-          title: const Text(
-            'Kebijakan privasi',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-          trailing: const Icon(Icons.chevron_right, size: 20, color: muted),
+        MenuTile(
+          icon: Icons.privacy_tip_outlined,
+          title: 'Kebijakan privasi',
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute<void>(builder: (_) => const PrivacyPage()),
           ),
         ),
         const Divider(indent: 16, endIndent: 16),
-        ListTile(
-          leading: const Icon(Icons.help_outline_rounded),
-          title: const Text(
-            'Bantuan',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-          subtitle: const Text(
-            AppConfig.supportEmail,
-            style: TextStyle(fontSize: 12),
-          ),
-          trailing: const Icon(Icons.chevron_right, size: 20, color: muted),
+        MenuTile(
+          icon: Icons.mail_outline_rounded,
+          title: 'Hubungi dukungan',
+          subtitle: AppConfig.supportEmail,
           onTap: () async {
             final uri = Uri(
               scheme: 'mailto',
@@ -615,9 +737,9 @@ class SupportTiles extends StatelessWidget {
               showDialog<void>(
                 context: context,
                 builder: (ctx) => AlertDialog(
-                  title: const Text('Hubungi Tim LangkahKerja'),
+                  title: const Text('Hubungi tim LangkahKerja'),
                   content: const SelectableText(
-                    'Kirim pertanyaan ke ${AppConfig.supportEmail}. Jangan sertakan kata sandi atau kode OTP.',
+                    'Kirim email ke ${AppConfig.supportEmail}. Jangan sertakan kata sandi atau kode OTP.',
                   ),
                   actions: [
                     TextButton(
@@ -631,22 +753,18 @@ class SupportTiles extends StatelessWidget {
           },
         ),
         const Divider(indent: 16, endIndent: 16),
-        ListTile(
-          leading: const Icon(Icons.info_outline_rounded),
-          title: const Text(
-            'Tentang LangkahKerja',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-          trailing: const Icon(Icons.chevron_right, size: 20, color: muted),
+        MenuTile(
+          icon: Icons.info_outline_rounded,
+          title: 'Tentang LangkahKerja',
           onTap: () => showAboutDialog(
             context: context,
             applicationName: 'LangkahKerja',
-            applicationVersion: '1.2.0',
+            applicationVersion: '1.5.1',
             applicationLegalese: '© 2026 Benelovent · GPL-3.0',
             children: const [
               SizedBox(height: 16),
               Text(
-                'Membantu pencari kerja menemukan peluang dan membantu perusahaan mengelola lowongan dalam satu tempat. Lamaran dilakukan di situs atau kontak resmi lowongan.',
+                'Aplikasi pencarian kerja, pencatatan lamaran, dan pengelolaan rekrutmen.',
               ),
             ],
           ),

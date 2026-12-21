@@ -253,17 +253,12 @@ class LowonganTabState extends State<LowonganTab> {
                     'Pencarian tersimpan',
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Terapkan kembali kata kunci dan filter yang sering kamu pakai.',
-                    style: TextStyle(fontSize: 12, color: muted),
-                  ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   if (store.savedSearches.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
+                      padding: EdgeInsets.symmetric(vertical: 20),
                       child: Text(
-                        'Belum ada pencarian tersimpan. Cari lowongan, atur filter, lalu pilih Simpan pencarian.',
+                        'Belum ada pencarian tersimpan.',
                         style: TextStyle(
                           color: muted,
                           fontSize: 13,
@@ -454,12 +449,12 @@ class LowonganTabState extends State<LowonganTab> {
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text(
-                            'Sesuai keahlian dan lokasi saya',
+                            'Sesuai profil',
                             style: TextStyle(fontSize: 14),
                           ),
                           subtitle: Text(
                             store.skills.isEmpty && store.location.isEmpty
-                                ? 'Isi keahlian atau lokasi di Profil terlebih dahulu.'
+                                ? 'Isi keahlian atau lokasi di Profil.'
                                 : [
                                     if (store.skills.isNotEmpty) store.skills,
                                     if (store.location.isNotEmpty)
@@ -479,12 +474,12 @@ class LowonganTabState extends State<LowonganTab> {
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text(
-                              'Sesuai tujuan saya',
+                              'Sesuai tujuan',
                               style: TextStyle(fontSize: 14),
                             ),
-                            subtitle: Text(
-                              'Gaji tercantum memenuhi target dan perannya berkaitan dengan lowongan tujuan.',
-                              style: const TextStyle(fontSize: 12),
+                            subtitle: const Text(
+                              'Gaji memenuhi target tujuan',
+                              style: TextStyle(fontSize: 12),
                             ),
                             value: draftGoal,
                             onChanged: (value) =>
@@ -493,9 +488,6 @@ class LowonganTabState extends State<LowonganTab> {
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Berakhir dalam 3 hari'),
-                          subtitle: const Text(
-                            'Termasuk yang ditutup hari ini.',
-                          ),
                           value: draftSoon,
                           onChanged: (v) => update(() => draftSoon = v),
                         ),
@@ -518,7 +510,7 @@ class LowonganTabState extends State<LowonganTab> {
                         draftDays = 0;
                         cityController.clear();
                       }),
-                      child: const Text('Reset'),
+                      child: const Text('Atur ulang'),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -648,34 +640,38 @@ class LowonganTabState extends State<LowonganTab> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 4,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (hasActiveFilters || sort != 'Terbaru')
-                              TextButton.icon(
-                                onPressed: _saveSearch,
-                                icon: const Icon(
-                                  Icons.bookmark_add_outlined,
-                                  size: 17,
+                        if (hasActiveFilters ||
+                            sort != 'Terbaru' ||
+                            store.savedSearches.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (hasActiveFilters || sort != 'Terbaru')
+                                TextButton.icon(
+                                  onPressed: _saveSearch,
+                                  icon: const Icon(
+                                    Icons.bookmark_add_outlined,
+                                    size: 17,
+                                  ),
+                                  label: const Text('Simpan pencarian'),
                                 ),
-                                label: const Text('Simpan pencarian'),
-                              ),
-                            if (store.savedSearches.isNotEmpty)
-                              TextButton.icon(
-                                onPressed: _showSavedSearches,
-                                icon: const Icon(
-                                  Icons.manage_search_rounded,
-                                  size: 18,
+                              if (store.savedSearches.isNotEmpty)
+                                TextButton.icon(
+                                  onPressed: _showSavedSearches,
+                                  icon: const Icon(
+                                    Icons.manage_search_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    'Pencarian tersimpan (${store.savedSearches.length})',
+                                  ),
                                 ),
-                                label: Text(
-                                  'Pencarian tersimpan (${store.savedSearches.length})',
-                                ),
-                              ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                         if (widget.searchController.text.isEmpty &&
                             store.recentSearches.isNotEmpty)
                           SizedBox(
@@ -755,6 +751,12 @@ class LowonganTabState extends State<LowonganTab> {
                                     onDeleted: () =>
                                         setState(() => goalFit = false),
                                   ),
+                                if (soon)
+                                  InputChip(
+                                    label: const Text('Berakhir ≤3 hari'),
+                                    onDeleted: () =>
+                                        setState(() => soon = false),
+                                  ),
                                 TextButton(
                                   onPressed: _clearAll,
                                   style: TextButton.styleFrom(
@@ -769,13 +771,16 @@ class LowonganTabState extends State<LowonganTab> {
                             ),
                           ),
                         const SizedBox(height: 12),
-                        if (soon || store.jobs.any((j) => j.endingSoon))
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: FilterChip(
-                              label: const Text('Berakhir dalam 3 hari'),
-                              selected: soon,
-                              onSelected: (v) => setState(() => soon = v),
+                        if (!soon && store.jobs.any((j) => j.endingSoon))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FilterChip(
+                                label: const Text('Berakhir dalam 3 hari'),
+                                selected: soon,
+                                onSelected: (v) => setState(() => soon = v),
+                              ),
                             ),
                           ),
                         SectionHeader(
@@ -787,7 +792,7 @@ class LowonganTabState extends State<LowonganTab> {
                             itemBuilder: (_) => const [
                               PopupMenuItem(
                                 value: 'Tenggat',
-                                child: Text('Tenggat terdekat'),
+                                child: Text('Batas terdekat'),
                               ),
                               PopupMenuItem(
                                 value: 'Terbaru',
@@ -820,8 +825,8 @@ class LowonganTabState extends State<LowonganTab> {
                                   ),
                                   const SizedBox(width: 3),
                                   const Icon(
-                                    Icons.south_rounded,
-                                    size: 14,
+                                    Icons.swap_vert_rounded,
+                                    size: 16,
                                     color: pine,
                                   ),
                                 ],
@@ -836,7 +841,7 @@ class LowonganTabState extends State<LowonganTab> {
                             title: 'Belum ada lowongan yang cocok',
                             message: hasActiveFilters
                                 ? 'Coba kata kunci lain atau hapus beberapa filter.'
-                                : 'Belum ada lowongan yang dapat ditampilkan saat ini.',
+                                : 'Belum ada lowongan tersedia.',
                             actionLabel: hasActiveFilters
                                 ? 'Hapus semua filter'
                                 : 'Muat ulang',

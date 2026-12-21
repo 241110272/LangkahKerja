@@ -252,14 +252,8 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
       final sessions = features.practiceSessions as List<Map<String, dynamic>>;
       final stories = features.stories as List<Map<String, dynamic>>;
       return FeatureScaffold(
-        title: 'Simulasi Wawancara',
+        title: 'Simulasi wawancara',
         children: [
-          const PageTitle(
-            'Simulasi Wawancara',
-            subtitle:
-                'Latih jawaban, susun cerita STAR, dan siapkan contekan sebelum wawancara.',
-          ),
-          const SizedBox(height: 12),
           AppCard(
             padding: const EdgeInsets.all(14),
             child: Row(
@@ -335,11 +329,6 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
               'Pertanyaan latihan',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Disusun otomatis dari isi lowongan. Ini bukan bocoran pertanyaan perusahaan.',
-              style: TextStyle(fontSize: 11, color: muted, height: 1.5),
-            ),
             const SizedBox(height: 10),
             for (final q in questions)
               Padding(
@@ -373,7 +362,7 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
                 label: Text(
                   pdfBusy
                       ? 'Menyiapkan PDF...'
-                      : 'Bagikan contekan wawancara (PDF)',
+                      : 'Bagikan panduan wawancara (PDF)',
                 ),
               ),
             ),
@@ -446,12 +435,12 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Latihan berwaktu',
+                'Latihan 90 detik',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
               const Text(
-                'Lima pertanyaan, masing-masing 90 detik. Setelah menjawab, nilai kejelasan, struktur STAR, bukti hasil, dan relevansi.',
+                '5 pertanyaan, 90 detik per jawaban.',
                 style: TextStyle(fontSize: 12, color: muted, height: 1.5),
               ),
               const SizedBox(height: 12),
@@ -553,12 +542,8 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
               ),
               if (_phase == 'answer') ...[
                 const SizedBox(height: 10),
-                const InfoNotice(
-                  icon: Icons.lightbulb_outline_rounded,
-                  text:
-                      'Gunakan kerangka STAR: Situasi, Tugas, Aksi yang kamu lakukan, dan Hasil yang terukur.',
-                ),
-                const SizedBox(height: 10),
+                const Pill('S Situasi · T Tugas · A Aksi · R Hasil'),
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -671,20 +656,13 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
 
   List<Widget> _buildStories(List<Map<String, dynamic>> stories) {
     return [
-      Row(
-        children: [
-          const Expanded(
-            child: Text(
-              'Cerita STAR bisa dipakai ulang untuk berbagai lowongan.',
-              style: TextStyle(fontSize: 12, color: muted),
-            ),
-          ),
-          TextButton.icon(
-            onPressed: () => _openStorySheet(),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Tambah'),
-          ),
-        ],
+      SectionHeader(
+        'Cerita STAR',
+        action: TextButton.icon(
+          onPressed: () => _openStorySheet(),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text('Tambah'),
+        ),
       ),
       const SizedBox(height: 8),
       if (stories.isEmpty)
@@ -731,7 +709,7 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'R: ${story['result'] ?? '-'}',
+                    'Hasil: ${story['result'] ?? '-'}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -771,7 +749,7 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
     final ok = await confirmAction(
       context,
       title: 'Hapus cerita STAR?',
-      message: 'Cerita ini akan dihapus dari bank cerita.',
+      message: 'Cerita ini akan dihapus.',
       confirmLabel: 'Hapus',
       destructive: true,
     );
@@ -907,7 +885,7 @@ class _StorySheetState extends State<_StorySheet> {
                 controller: result,
                 maxLines: 2,
                 maxLength: 500,
-                decoration: const InputDecoration(labelText: 'Hasil (R)'),
+                decoration: const InputDecoration(labelText: 'Hasil'),
                 validator: (v) =>
                     v?.trim().isNotEmpty == true ? null : 'Isi hasil.',
               ),
@@ -915,7 +893,7 @@ class _StorySheetState extends State<_StorySheet> {
                 controller: tags,
                 maxLength: 200,
                 decoration: const InputDecoration(
-                  labelText: 'Tag keterampilan (opsional)',
+                  labelText: 'Tag keahlian (opsional)',
                   hintText: 'Komunikasi, Flutter, Kepemimpinan',
                 ),
               ),

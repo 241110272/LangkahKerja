@@ -126,13 +126,13 @@ void main() {
         )
         .first;
     await tester.scrollUntilVisible(
-      find.text('Simulasi Wawancara'),
+      find.text('Simulasi wawancara'),
       150,
       scrollable: careerScroll,
     );
-    await tester.ensureVisible(find.text('Simulasi Wawancara'));
+    await tester.ensureVisible(find.text('Simulasi wawancara'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Simulasi Wawancara'));
+    await tester.tap(find.text('Simulasi wawancara'));
     await tester.pumpAndSettle();
     expect(find.byType(InterviewSimulationPage), findsOneWidget);
     await tester.tap(find.text('Pilih'));
@@ -148,8 +148,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(InterviewSimulationPage), findsNothing);
 
-    await tester.ensureVisible(find.text('Tes Minat Karier'));
-    await tester.tap(find.text('Tes Minat Karier'));
+    await tester.ensureVisible(find.text('Tes minat karier'));
+    await tester.tap(find.text('Tes minat karier'));
     await tester.pumpAndSettle();
     expect(find.byType(InterestTestPage), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('interest-start')));
@@ -163,12 +163,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('Kartu Kandidat'),
+      find.text('Kartu kandidat'),
       150,
       scrollable: careerScroll,
     );
-    await tester.ensureVisible(find.text('Kartu Kandidat'));
-    await tester.tap(find.text('Kartu Kandidat'));
+    await tester.ensureVisible(find.text('Kartu kandidat'));
+    await tester.tap(find.text('Kartu kandidat'));
     await tester.pumpAndSettle();
     expect(find.byType(TalentCardPage), findsOneWidget);
     expect(tester.takeException(), isNull);

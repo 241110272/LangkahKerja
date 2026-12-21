@@ -26,6 +26,14 @@ const pineMid = Color(0xFF1F5749);
 const canvasMist = Color(0xFFF1F6F1);
 const canvasSage = Color(0xFFE7F0EA);
 
+const cardShadow = [
+  BoxShadow(
+    color: Color(0x0A123C33),
+    blurRadius: 12,
+    offset: Offset(0, 4),
+  ),
+];
+
 /// Shared horizontal gutter for app-shell tabs, feature pages, and sheets.
 const double pageGutter = 20;
 const EdgeInsets pagePadding = EdgeInsets.fromLTRB(
@@ -38,16 +46,16 @@ const EdgeInsets pagePadding = EdgeInsets.fromLTRB(
 /// Shared type roles used by new and refreshed screens.
 abstract final class AppText {
   static const display = TextStyle(
-    fontSize: 28,
-    height: 1.12,
-    letterSpacing: -1.2,
+    fontSize: 26,
+    height: 1.14,
+    letterSpacing: -0.9,
     fontWeight: FontWeight.w800,
     color: ink,
   );
   static const section = TextStyle(
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: FontWeight.w800,
-    letterSpacing: -.4,
+    letterSpacing: -0.3,
     color: ink,
   );
   static const cardTitle = TextStyle(

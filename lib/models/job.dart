@@ -4,7 +4,7 @@ import 'package:characters/characters.dart';
 enum ApplicationStatus {
   planned('Akan dilamar'),
   applied('Sudah dilamar'),
-  assessment('Tes Seleksi'),
+  assessment('Tes seleksi'),
   interview('Wawancara'),
   accepted('Diterima'),
   rejected('Ditolak');

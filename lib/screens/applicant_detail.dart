@@ -170,7 +170,7 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
       final applicant = _applicant;
       if (applicant == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Detail Pelamar')),
+          appBar: AppBar(title: const Text('Detail pelamar')),
           body: const EmptyState(
             icon: Icons.person_off_outlined,
             title: 'Pelamar tidak ditemukan',
@@ -196,7 +196,7 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
           ? features.unreadMessages(widget.applicantId) as int
           : 0;
       return FeatureScaffold(
-        title: 'Detail Pelamar',
+        title: 'Detail pelamar',
         children: [
           AppCard(
             child: Column(
@@ -297,10 +297,17 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
               ],
             ),
           ),
+          if (!linked) ...[
+            const SizedBox(height: 12),
+            const InfoNotice(
+              icon: Icons.info_outline_rounded,
+              text:
+                  'Pelamar manual. Tes seleksi, wawancara, pesan, dan penawaran tersedia untuk pelamar lewat LangkahKerja.',
+            ),
+          ],
           const SizedBox(height: 18),
           SectionHeader(
-            'Tes Seleksi Kerja',
-            subtitle: 'Kuis otomatis dan tugas studi kasus untuk lowongan ini.',
+            'Tes seleksi',
             action: job == null
                 ? null
                 : TextButton(
@@ -325,7 +332,7 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
                   )
                 else if (assessment == null)
                   const Text(
-                    'Belum ada tes untuk lowongan ini. Tes hanya berlaku bagi pelamar yang melamar lewat LangkahKerja.',
+                    'Belum ada tes seleksi untuk lowongan ini.',
                     style: TextStyle(fontSize: 12, color: muted, height: 1.5),
                   )
                 else ...[
@@ -341,40 +348,35 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
                     'Durasi ${assessment['durationMinutes']} menit · nilai lulus ${assessment['passScore']} · ${(assessment['quiz'] as List? ?? const []).length} pertanyaan kuis${'${assessment['casePrompt'] ?? ''}'.trim().isNotEmpty ? ' + studi kasus' : ''}',
                     style: const TextStyle(fontSize: 12, color: muted),
                   ),
-                  const SizedBox(height: 8),
-                  if (!linked)
-                    const InfoNotice(
-                      icon: Icons.info_outline_rounded,
-                      text:
-                          'Pelamar manual tidak mengerjakan tes di aplikasi. Tambahkan pelamar dari akun LangkahKerja untuk memakai tes otomatis.',
-                    )
-                  else if (attempt == null) ...[
-                    const Text(
-                      'Pelamar belum memulai tes.',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    if (status != 'Tes' &&
-                        status != 'Diterima' &&
-                        status != 'Ditolak')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: OutlinedButton(
-                          onPressed: () async {
-                            await features.setApplicantStatus(
-                              widget.applicantId,
-                              'Tes',
-                            );
-                            if (context.mounted) {
-                              showSnack(
-                                context,
-                                'Status diubah ke Tes Seleksi.',
-                              );
-                            }
-                          },
-                          child: const Text('Minta pelamar mengerjakan tes'),
-                        ),
+                  if (linked) ...[
+                    const SizedBox(height: 8),
+                    if (attempt == null) ...[
+                      const Text(
+                        'Pelamar belum memulai tes.',
+                        style: TextStyle(fontSize: 12),
                       ),
-                  ] else ...[
+                      if (status != 'Tes' &&
+                          status != 'Diterima' &&
+                          status != 'Ditolak')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              await features.setApplicantStatus(
+                                widget.applicantId,
+                                'Tes',
+                              );
+                              if (context.mounted) {
+                                showSnack(
+                                  context,
+                                  'Status diubah ke Tes.',
+                                );
+                              }
+                            },
+                            child: const Text('Minta pelamar mengerjakan tes'),
+                          ),
+                        ),
+                    ] else ...[
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -452,39 +454,34 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
                       ),
                     ],
                   ],
+                  ],
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          SectionHeader(
-            'Penawaran Kerja',
-            subtitle: linked
-                ? 'Kirim penawaran, tanggapi usulan, atau tarik penawaran.'
-                : 'Hanya untuk pelamar akun LangkahKerja.',
-            action: linked
-                ? TextButton(
-                    key: const ValueKey('send-offer'),
-                    onPressed: () => pushFeature(
-                      context,
-                      OfferFormPage(store: store, applicant: applicant),
-                    ),
-                    child: const Text('Kirim penawaran'),
-                  )
-                : null,
-          ),
-          const SizedBox(height: 8),
-          if (offers.isEmpty)
-            AppCard(
-              padding: const EdgeInsets.all(14),
-              child: Text(
-                linked
-                    ? 'Belum ada penawaran kerja untuk pelamar ini.'
-                    : 'Penawaran kerja dua arah memerlukan akun pelamar LangkahKerja.',
-                style: const TextStyle(fontSize: 12, color: muted, height: 1.5),
+          if (linked) ...[
+            const SizedBox(height: 18),
+            SectionHeader(
+              'Penawaran kerja',
+              action: TextButton(
+                key: const ValueKey('send-offer'),
+                onPressed: () => pushFeature(
+                  context,
+                  OfferFormPage(store: store, applicant: applicant),
+                ),
+                child: const Text('Kirim penawaran'),
               ),
-            )
-          else
+            ),
+            const SizedBox(height: 8),
+            if (offers.isEmpty)
+              const AppCard(
+                padding: EdgeInsets.all(14),
+                child: Text(
+                  'Belum ada penawaran kerja untuk pelamar ini.',
+                  style: TextStyle(fontSize: 12, color: muted, height: 1.5),
+                ),
+              )
+            else
             for (final offer in offers) ...[
               AppCard(
                 padding: const EdgeInsets.all(14),
@@ -524,7 +521,7 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
                       'Total tahunan',
                       '${formatRupiah(offerAnnual(offer))} (sebelum pajak)',
                     ),
-                    LabelValue('Mode kerja', '${offer['workMode']}'),
+                    LabelValue('Sistem kerja', '${offer['workMode']}'),
                     if (offer['counter'] is Map) ..._offerCounterRows(offer),
                     Wrap(
                       spacing: 8,
@@ -617,6 +614,7 @@ class _ApplicantDetailPageState extends State<ApplicantDetailPage> {
             ],
           const SizedBox(height: 18),
           EmployerInterviewSection(store: store, applicant: applicant),
+          ],
           const SizedBox(height: 20),
         ],
       );

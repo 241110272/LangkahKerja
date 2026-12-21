@@ -42,11 +42,7 @@ class _SeekerEventsViewState extends State<SeekerEventsView> {
         key: const PageStorageKey('events-tab'),
         padding: const EdgeInsets.fromLTRB(pageGutter, 12, pageGutter, 28),
         children: [
-          const PageTitle(
-            'Acara Rekrutmen',
-            subtitle:
-                'Ikuti job fair, webinar, open house, dan walk-in interview dari perusahaan.',
-          ),
+          const PageTitle('Acara rekrutmen'),
           const SizedBox(height: 12),
           if (mine.isNotEmpty) ...[
             const SectionHeader('Acara yang kamu ikuti'),
@@ -163,7 +159,7 @@ class _EventCard extends StatelessWidget {
                 StatusBadge(
                   '${registered['status']}' == 'registered'
                       ? 'Terdaftar'
-                      : 'Waitlist',
+                      : 'Daftar tunggu',
                   tone: '${registered['status']}' == 'registered'
                       ? BadgeTone.success
                       : BadgeTone.warning,
@@ -250,7 +246,7 @@ class _MyRegistrationCard extends StatelessWidget {
                 checked
                     ? 'Sudah check-in'
                     : waitlisted
-                    ? 'Waitlist'
+                    ? 'Daftar tunggu'
                     : 'Terdaftar',
                 tone: checked
                     ? BadgeTone.success
@@ -273,7 +269,7 @@ class _MyRegistrationCard extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text(
-                'Kamu di daftar tunggu. Jika ada peserta batal, kamu otomatis dipromosikan.',
+                'Jika ada peserta batal, kamu otomatis masuk daftar peserta.',
                 style: TextStyle(
                   fontSize: 11,
                   color: warningColor,
@@ -309,8 +305,7 @@ class _MyRegistrationCard extends StatelessWidget {
     final ok = await confirmAction(
       context,
       title: 'Batalkan pendaftaran?',
-      message:
-          'Kursimu akan dilepas dan peserta di daftar tunggu dapat dipromosikan.',
+      message: 'Kursimu akan dilepas ke peserta daftar tunggu berikutnya.',
       confirmLabel: 'Batalkan',
       destructive: true,
     );
@@ -408,7 +403,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
       final event = store.features.eventById(widget.eventId);
       if (event == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Acara Rekrutmen')),
+          appBar: AppBar(title: const Text('Acara rekrutmen')),
           body: const EmptyState(
             icon: Icons.event_busy_outlined,
             title: 'Acara tidak ditemukan',
@@ -432,7 +427,22 @@ class _EventDetailPageState extends State<EventDetailPage> {
       final closed =
           cancelled || (deadline != null && deadline.isBefore(DateTime.now()));
       return FeatureScaffold(
-        title: 'Detail Acara',
+        title: 'Detail acara',
+        actions: [
+          if (!cancelled)
+            IconButton(
+              tooltip: 'Bagikan acara',
+              onPressed: () => shareJob(
+                context,
+                '${event['title']}',
+                '${event['type']} oleh ${event['company']} · ${formatIdDateFromString('${event['startAt']}')}',
+                '${event['mode']}' == 'Online'
+                    ? '${event['link']}'
+                    : '${event['location']}',
+              ),
+              icon: const Icon(Icons.ios_share_outlined),
+            ),
+        ],
         children: [
           if (cancelled) ...[
             const InfoNotice(
@@ -483,7 +493,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                     formatIdDateFromString('${event['endAt']}'),
                   ),
                 LabelValue(
-                  'Lokasi / kanal',
+                  '${event['mode']}' == 'Online' ? 'Tautan acara' : 'Lokasi',
                   '${event['mode']}' == 'Online'
                       ? '${event['link']}'
                       : '${event['location']}',
@@ -491,8 +501,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
                 LabelValue(
                   'Peserta',
                   capacity > 0
-                      ? '$registeredCount / $capacity terdaftar${waitlistCount > 0 ? ' · $waitlistCount waitlist' : ''}'
-                      : '$registeredCount terdaftar${waitlistCount > 0 ? ' · $waitlistCount waitlist' : ''}',
+                      ? '$registeredCount / $capacity terdaftar${waitlistCount > 0 ? ' · $waitlistCount daftar tunggu' : ''}'
+                      : '$registeredCount terdaftar${waitlistCount > 0 ? ' · $waitlistCount daftar tunggu' : ''}',
                 ),
                 if (deadline != null)
                   LabelValue('Batas pendaftaran', formatIdDate(deadline)),
@@ -573,19 +583,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                 OutlinedButton.icon(
                   onPressed: () => _addToCalendar(event),
                   icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                  label: const Text('Simpan ke kalender (.ics)'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => shareJob(
-                    context,
-                    '${event['title']}',
-                    '${event['type']} oleh ${event['company']} · ${formatIdDateFromString('${event['startAt']}')}',
-                    '${event['mode']}' == 'Online'
-                        ? '${event['link']}'
-                        : '${event['location']}',
-                  ),
-                  icon: const Icon(Icons.ios_share_outlined, size: 18),
-                  label: const Text('Bagikan acara'),
+                  label: const Text('Simpan ke kalender'),
                 ),
                 if ('${event['mode']}' == 'Online' &&
                     safeExternalUri('${event['link']}') != null)
@@ -667,9 +665,7 @@ class EmployerEventsView extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(pageGutter, 12, pageGutter, 28),
         children: [
           PageTitle(
-            'Acara Rekrutmen',
-            subtitle:
-                'Selenggarakan job fair, webinar, open house, atau walk-in interview.',
+            'Acara rekrutmen',
             trailing: FilledButton.icon(
               key: const ValueKey('create-event'),
               onPressed: () =>
@@ -744,7 +740,7 @@ class EmployerEventsView extends StatelessWidget {
                               ) >
                               0)
                             Text(
-                              '${store.features.eventWaitlistCount('${event['id']}')} waitlist',
+                              '${store.features.eventWaitlistCount('${event['id']}')} daftar tunggu',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: warningColor,
@@ -892,7 +888,7 @@ class _EventFormPageState extends State<EventFormPage> {
     final jobs = widget.store.employerJobs.values.toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existing == null ? 'Buat Acara' : 'Ubah Acara'),
+        title: Text(widget.existing == null ? 'Buat acara' : 'Ubah acara'),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -1042,7 +1038,7 @@ class _EventFormPageState extends State<EventFormPage> {
                           ButtonSegment(value: 'Online', label: Text('Online')),
                           ButtonSegment(
                             value: 'Di kantor',
-                            label: Text('Di kantor'),
+                            label: Text('Di lokasi'),
                           ),
                         ],
                         selected: {mode},
@@ -1186,7 +1182,7 @@ class EventManagePage extends StatelessWidget {
       final event = store.features.eventById(eventId);
       if (event == null) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Kelola Acara')),
+          appBar: AppBar(title: const Text('Kelola acara')),
           body: const EmptyState(
             icon: Icons.event_busy_outlined,
             title: 'Acara tidak ditemukan',
@@ -1197,7 +1193,7 @@ class EventManagePage extends StatelessWidget {
       final regs = store.features.registrationsForEvent(eventId);
       final cancelled = event['status'] == 'cancelled';
       return FeatureScaffold(
-        title: 'Kelola Acara',
+        title: 'Kelola acara',
         children: [
           PageTitle(
             '${event['title']}',
@@ -1272,8 +1268,6 @@ class EventManagePage extends StatelessWidget {
           const SizedBox(height: 14),
           SectionHeader(
             'Peserta (${regs.where((r) => r['status'] != 'cancelled').length})',
-            subtitle:
-                'Check-in dengan mencocokkan kode tiket atau nama peserta.',
           ),
           const SizedBox(height: 8),
           if (regs.isEmpty)
@@ -1314,7 +1308,7 @@ class EventManagePage extends StatelessWidget {
                               StatusBadge(
                                 switch ('${reg['status']}') {
                                   'registered' => 'Terdaftar',
-                                  'waitlisted' => 'Waitlist',
+                                  'waitlisted' => 'Daftar tunggu',
                                   'cancelled' => 'Batal',
                                   _ => '${reg['status']}',
                                 },

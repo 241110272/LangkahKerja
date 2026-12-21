@@ -437,21 +437,24 @@ class _NextStepCard extends StatelessWidget {
     } else if (store.applications.isEmpty) {
       icon = Icons.travel_explore_rounded;
       title = 'Langkah berikutnya';
-      message =
-          'Cari lowongan yang cocok, simpan yang menarik, lalu catat lamaranmu.';
+      message = 'Cari lowongan yang cocok lalu catat lamaranmu.';
       actionLabel = 'Cari lowongan';
       action = onBrowseJobs;
     } else {
       icon = Icons.checklist_rounded;
       title = 'Langkah berikutnya';
-      message = 'Lihat progres persiapan atau perbarui catatan lamaranmu.';
+      message = 'Pantau target atau perbarui catatan lamaranmu.';
       actionLabel = 'Buka Jalur Sejahtera';
       action = onOpenGuide;
     }
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: pine,
+        gradient: const LinearGradient(
+          colors: [pine, pineDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -523,8 +526,16 @@ class _SummaryTile extends StatelessWidget {
     onTap: onTap,
     child: Column(
       children: [
-        Icon(icon, size: 20, color: pine),
-        const SizedBox(height: 5),
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: sage,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 19, color: pine),
+        ),
+        const SizedBox(height: 8),
         Text(
           '$count',
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),

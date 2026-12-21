@@ -11,7 +11,6 @@ import 'messages.dart';
 import 'offers.dart';
 import 'talent_search.dart';
 import 'moderation.dart';
-import 'help.dart';
 
 class ActivityAlert {
   ActivityAlert(
@@ -244,10 +243,17 @@ class _AlertsPageState extends State<AlertsPage> {
           children: [
             SectionHeader(
               '${unread.length} belum dibaca',
-              subtitle: 'Aktivitas akun di perangkat ini',
+              action: unread.isEmpty
+                  ? null
+                  : TextButton(
+                      onPressed: () => f.readAlerts(alerts.map((a) => a.key)),
+                      child: const Text('Tandai semua dibaca'),
+                    ),
             ),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 6,
+              runSpacing: 6,
               children: [
                 FilterChip(
                   selected: unreadOnly,
@@ -262,64 +268,61 @@ class _AlertsPageState extends State<AlertsPage> {
                   ),
               ],
             ),
-            Wrap(
-              children: [
-                TextButton(
-                  onPressed: unread.isEmpty
-                      ? null
-                      : () => f.readAlerts(alerts.map((a) => a.key)),
-                  child: const Text('Tandai semua dibaca'),
-                ),
-                TextButton(
-                  onPressed: () => pushFeature(context, const HelpPage()),
-                  child: const Text('Pusat bantuan'),
-                ),
-              ],
-            ),
+            const SizedBox(height: 12),
             if (alerts.isEmpty)
               const EmptyState(
                 icon: Icons.notifications_none,
-                title: 'Belum ada kabar',
-                message: 'Pesan dan aktivitas rekrutmen akan muncul di sini.',
+                title: 'Belum ada notifikasi',
+                message: 'Pesan dan aktivitas rekrutmen tampil di sini.',
               ),
             if (unreadOnly &&
                 alerts.isNotEmpty &&
                 !unread.any((a) => active == 'Semua' || a.category == active))
-              const Text('Semua notifikasi dalam kategori ini sudah dibaca.'),
+              const EmptyState(
+                icon: Icons.mark_email_read_outlined,
+                title: 'Semua sudah dibaca',
+                message: 'Tidak ada notifikasi belum dibaca di kategori ini.',
+              ),
             for (final a in alerts.where(
               (a) =>
                   (!unreadOnly || !seen.contains(a.key)) &&
                   (active == 'Semua' || a.category == active),
             )) ...[
-              ListTile(
-                leading: Icon(switch (a.category) {
-                  'Pesan' => Icons.chat_bubble_outline,
-                  'Tenggat' => Icons.schedule,
-                  'Penawaran' => Icons.request_quote_outlined,
-                  'Wawancara' => Icons.date_range_outlined,
-                  'Moderasi' => Icons.flag_outlined,
-                  _ => Icons.work_outline,
-                }, color: pine),
-                tileColor: seen.contains(a.key) ? cardColor : sage,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                title: Text(
-                  a.title,
-                  style: TextStyle(
-                    fontWeight: seen.contains(a.key)
-                        ? FontWeight.w500
-                        : FontWeight.w800,
+              AppCard(
+                color: seen.contains(a.key) ? cardColor : sage,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: ListTile(
+                  leading: Icon(switch (a.category) {
+                    'Pesan' => Icons.chat_bubble_outline,
+                    'Tenggat' => Icons.schedule,
+                    'Penawaran' => Icons.request_quote_outlined,
+                    'Wawancara' => Icons.date_range_outlined,
+                    'Moderasi' => Icons.flag_outlined,
+                    _ => Icons.work_outline,
+                  }, color: pine),
+                  title: Text(
+                    a.title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: seen.contains(a.key)
+                          ? FontWeight.w600
+                          : FontWeight.w800,
+                    ),
                   ),
+                  subtitle: Text(
+                    '${a.subtitle}${a.at == null ? "" : "\n${MaterialLocalizations.of(context).formatMediumDate(a.at!)} · ${TimeOfDay.fromDateTime(a.at!).format(context)}"}',
+                    style: const TextStyle(fontSize: 12, height: 1.4),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: muted,
+                  ),
+                  onTap: () async {
+                    await f.readAlerts([a.key]);
+                    if (context.mounted) await pushFeature(context, a.page);
+                  },
                 ),
-                subtitle: Text(
-                  '${a.subtitle}${a.at == null ? "" : "\n${MaterialLocalizations.of(context).formatMediumDate(a.at!)} · ${TimeOfDay.fromDateTime(a.at!).format(context)}"}',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  await f.readAlerts([a.key]);
-                  if (context.mounted) await pushFeature(context, a.page);
-                },
               ),
               const SizedBox(height: 8),
             ],

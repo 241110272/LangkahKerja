@@ -142,7 +142,7 @@ Future<Uint8List> buildCvPdf(JobStore store) async {
           pw.Text(store.education.trim(), style: _times()),
         ],
         if (store.skills.trim().isNotEmpty) ...[
-          _sectionTitle('Keterampilan'),
+          _sectionTitle('Keahlian'),
           pw.Text(store.skills.trim(), style: _times()),
         ],
       ],
@@ -177,7 +177,7 @@ Future<Uint8List> buildCoverLetterPdf(JobStore store, Job job) async {
       ? store.summary.trim()
       : latestWork != null && (latestWork['role'] ?? '').trim().isNotEmpty
       ? 'Sebelumnya saya bekerja sebagai ${latestWork['role']} di ${latestWork['company']}.'
-      : 'Saya memiliki minat dan keterampilan yang relevan: ${store.skills.trim().isEmpty ? 'siap belajar dan berkontribusi' : store.skills.trim()}.';
+      : 'Saya memiliki keahlian yang relevan: ${store.skills.trim().isEmpty ? 'siap belajar dan berkontribusi' : store.skills.trim()}.';
 
   doc.addPage(
     pw.MultiPage(

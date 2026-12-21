@@ -30,14 +30,16 @@ class FeatureScaffold extends StatelessWidget {
     required this.title,
     required this.children,
     this.bottom,
+    this.actions,
   });
   final String title;
   final List<Widget> children;
   final Widget? bottom;
+  final List<Widget>? actions;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(title: Text(title), actions: actions),
     body: FeatureScroll(children: children),
     bottomNavigationBar: bottom == null
         ? null

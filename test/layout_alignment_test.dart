@@ -45,7 +45,7 @@ void main() {
     expect(after.height, moreOrLessEquals(before.height));
     expect(after.left, before.left);
     expect(after.right, before.right);
-    expect(tester.getRect(find.text('Acara Rekrutmen')).left, 20);
+    expect(tester.getRect(find.text('Acara rekrutmen')).left, 20);
     final eventsList = tester.widget<ListView>(
       find.byKey(const PageStorageKey('events-tab')),
     );
@@ -88,8 +88,11 @@ void main() {
       find.byKey(const PageStorageKey('employer-events-tab')),
     );
     expect(list.padding, const EdgeInsets.fromLTRB(20, 12, 20, 28));
-    final subtitle = find.textContaining('Selenggarakan job fair');
-    expect(tester.getRect(subtitle).left, 20);
+    final title = find.descendant(
+      of: find.byKey(const PageStorageKey('employer-events-tab')),
+      matching: find.text('Acara rekrutmen'),
+    );
+    expect(tester.getRect(title).left, 20);
     expect(tester.takeException(), isNull);
   });
 
