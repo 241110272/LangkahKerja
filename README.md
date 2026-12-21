@@ -1,6 +1,6 @@
 # LangkahKerja
 
-**Versi 1.5.0** · Flutter · SDG 8 · Benelovent
+**Versi 1.5.1** · Flutter · SDG 8 · Benelovent
 
 **Kerja layak, penghasilan tumbuh, karier berkembang.**
 

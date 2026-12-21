@@ -37,7 +37,7 @@ class CareerTab extends StatelessWidget {
       final goal = store.features.growthGoal;
       return ListView(
         key: const PageStorageKey('karier-tab'),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: pagePadding,
         children: [
           const PageTitle(
             'Karier',

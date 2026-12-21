@@ -64,7 +64,7 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
       return Scaffold(
         appBar: AppBar(title: const Text('Buat CV')),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: pagePadding,
           children: [
             const PageTitle(
               'CV otomatis dari profilmu.',
@@ -259,7 +259,7 @@ class _CoverLetterBuilderPageState extends State<CoverLetterBuilderPage> {
       return Scaffold(
         appBar: AppBar(title: const Text('Surat lamaran')),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: pagePadding,
           children: [
             const PageTitle(
               'Surat lamaran dari lowongan tersimpan.',
@@ -483,7 +483,7 @@ class _Photo3x4PageState extends State<Photo3x4Page> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Pasfoto 3×4')),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      padding: pagePadding,
       children: [
         const PageTitle(
           'Pasfoto 3×4 otomatis.',

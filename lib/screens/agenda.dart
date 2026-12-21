@@ -42,7 +42,7 @@ class AgendaPage extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(title: const Text('Agenda')),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: pagePadding,
           children: [
             const PageTitle(
               'Agenda lamaran',

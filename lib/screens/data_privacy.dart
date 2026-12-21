@@ -96,7 +96,7 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Data & privasi')),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      padding: pagePadding,
       children: [
         const PageTitle(
           'Datamu, kendalimu.',

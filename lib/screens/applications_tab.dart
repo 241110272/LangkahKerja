@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/job.dart';
 import '../services/job_store.dart';
+import '../theme.dart';
 import '../widgets/job_card.dart';
 import '../widgets/ui.dart';
 import 'agenda.dart';
@@ -81,7 +82,7 @@ class ApplicationsTabState extends State<ApplicationsTab> {
               .length;
       return ListView(
         key: const PageStorageKey('lamaran-tab'),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: pagePadding,
         children: [
           const PageTitle(
             'Lamaran',
@@ -154,7 +155,8 @@ class ApplicationsTabState extends State<ApplicationsTab> {
             ),
             const SizedBox(height: 8),
           ],
-          SegmentedButton<bool>(
+          AppSegmentedControl<bool>(
+            key: const ValueKey('applications-saved-switch'),
             segments: const [
               ButtonSegment(
                 value: true,

@@ -335,7 +335,7 @@ class _ForumComposePageState extends State<ForumComposePage> {
         child: Form(
           key: form,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            padding: pagePadding,
             children: [
               AppCard(
                 child: Column(

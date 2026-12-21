@@ -135,7 +135,7 @@ class _TalentCardPageState extends State<TalentCardPage> {
             child: Form(
               key: form,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                padding: pagePadding,
                 children: [
                   const PageTitle(
                     'Kartu Kandidat',

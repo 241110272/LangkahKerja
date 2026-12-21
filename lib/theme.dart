@@ -26,6 +26,15 @@ const pineMid = Color(0xFF1F5749);
 const canvasMist = Color(0xFFF1F6F1);
 const canvasSage = Color(0xFFE7F0EA);
 
+/// Shared horizontal gutter for app-shell tabs, feature pages, and sheets.
+const double pageGutter = 20;
+const EdgeInsets pagePadding = EdgeInsets.fromLTRB(
+  pageGutter,
+  4,
+  pageGutter,
+  28,
+);
+
 /// Shared type roles used by new and refreshed screens.
 abstract final class AppText {
   static const display = TextStyle(

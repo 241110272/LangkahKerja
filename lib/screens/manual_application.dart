@@ -63,7 +63,7 @@ class _ManualApplicationState extends State<ManualApplication> {
     body: Form(
       key: form,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: pagePadding,
         children: [
           const Text(
             'Menemukan lowongan di luar aplikasi? Simpan catatannya di sini agar tetap terpantau. Catatan ini hanya terlihat olehmu.',

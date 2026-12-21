@@ -567,8 +567,9 @@ class LowonganTabState extends State<LowonganTab> {
       return Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: SegmentedButton<bool>(
+            padding: const EdgeInsets.fromLTRB(pageGutter, 4, pageGutter, 0),
+            child: AppSegmentedControl<bool>(
+              key: const ValueKey('lowongan-events-switch'),
               segments: const [
                 ButtonSegment(value: false, label: Text('Lowongan')),
                 ButtonSegment(value: true, label: Text('Acara')),
@@ -587,9 +588,13 @@ class LowonganTabState extends State<LowonganTab> {
                       controller: _scroll,
                       key: const PageStorageKey('lowongan-tab'),
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                      padding: const EdgeInsets.fromLTRB(
+                        pageGutter,
+                        12,
+                        pageGutter,
+                        28,
+                      ),
                       children: [
-                        const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(

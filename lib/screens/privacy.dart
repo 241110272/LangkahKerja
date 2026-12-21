@@ -32,7 +32,7 @@ class PrivacyPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Kebijakan privasi')),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      padding: pagePadding,
       children: [
         const Text(
           'Privasi, dalam kendalimu.',

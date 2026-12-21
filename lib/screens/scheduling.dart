@@ -227,7 +227,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
           child: Form(
             key: form,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              padding: pagePadding,
               children: [
                 PageTitle(
                   isReschedule
@@ -307,7 +307,7 @@ class _InterviewSchedulePageState extends State<InterviewSchedulePage> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      SegmentedButton<String>(
+                      AppSegmentedControl<String>(
                         segments: const [
                           ButtonSegment(
                             value: 'Di kantor',

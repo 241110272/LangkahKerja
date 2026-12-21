@@ -159,7 +159,7 @@ class _ProfileTabState extends State<ProfileTab> {
           : store.name.trim();
       return ListView(
         key: const PageStorageKey('profil-tab'),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: pagePadding,
         children: [
           const PageTitle(
             'Profil',

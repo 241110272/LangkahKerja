@@ -40,7 +40,7 @@ class _SeekerEventsViewState extends State<SeekerEventsView> {
       final mine = store.features.myRegistrations;
       return ListView(
         key: const PageStorageKey('events-tab'),
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 28),
+        padding: const EdgeInsets.fromLTRB(pageGutter, 12, pageGutter, 28),
         children: [
           const PageTitle(
             'Acara Rekrutmen',
@@ -664,7 +664,7 @@ class EmployerEventsView extends StatelessWidget {
       final own = store.features.eventsForEmployer();
       return ListView(
         key: const PageStorageKey('employer-events-tab'),
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 28),
+        padding: const EdgeInsets.fromLTRB(pageGutter, 12, pageGutter, 28),
         children: [
           PageTitle(
             'Acara Rekrutmen',
@@ -900,7 +900,7 @@ class _EventFormPageState extends State<EventFormPage> {
           child: Form(
             key: form,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              padding: pagePadding,
               children: [
                 AppCard(
                   child: Column(
@@ -1036,7 +1036,8 @@ class _EventFormPageState extends State<EventFormPage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      SegmentedButton<String>(
+                      AppSegmentedControl<String>(
+                        key: const ValueKey('event-mode-switch'),
                         segments: const [
                           ButtonSegment(value: 'Online', label: Text('Online')),
                           ButtonSegment(

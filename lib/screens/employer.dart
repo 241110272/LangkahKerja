@@ -146,7 +146,7 @@ class EmployerJobsTab extends StatelessWidget {
           .toSet();
       return ListView(
         key: const PageStorageKey('employer-jobs-tab'),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: pagePadding,
         children: [
           const PageTitle(
             'Lowongan',
@@ -172,10 +172,7 @@ class EmployerJobsTab extends StatelessWidget {
                   MaterialPageRoute<void>(
                     builder: (_) => Scaffold(
                       appBar: AppBar(title: const Text('Acara Rekrutmen')),
-                      body: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                        child: EmployerEventsView(store: store),
-                      ),
+                      body: EmployerEventsView(store: store),
                     ),
                   ),
                 ),
@@ -488,7 +485,7 @@ class ApplicantsTabState extends State<ApplicantsTab> {
           effectiveJob != 'all' || selectedStatus != 'all' || query.isNotEmpty;
       return ListView(
         key: const PageStorageKey('employer-applicants-tab'),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: pagePadding,
         children: [
           PageTitle(
             'Pelamar',
@@ -1103,7 +1100,7 @@ class _EmployerProfileTabState extends State<EmployerProfileTab> {
     listenable: store,
     builder: (context, _) => ListView(
       key: const PageStorageKey('employer-profile-tab'),
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      padding: pagePadding,
       children: [
         const PageTitle(
           'Profil',

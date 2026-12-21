@@ -378,7 +378,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
           child: Form(
             key: form,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              padding: pagePadding,
               children: [
                 if (widget.external)
                   const InfoNotice(
@@ -1210,11 +1210,9 @@ class _OfferComparisonPageState extends State<OfferComparisonPage> {
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
-                  SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                    ),
+                  AppSegmentedControl<int>(
+                    expanded: false,
+                    compact: true,
                     segments: const [
                       ButtonSegment(value: 1, label: Text('1')),
                       ButtonSegment(value: 2, label: Text('2')),

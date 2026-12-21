@@ -253,7 +253,7 @@ class _HomeTabState extends State<HomeTab> {
         child: ListView(
           key: const PageStorageKey('beranda-tab'),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: pagePadding,
           children: [
             Text(
               'Hai, $displayName.',

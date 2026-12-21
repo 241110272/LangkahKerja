@@ -1303,7 +1303,8 @@ Future<void> _showWealthEntrySheet(BuildContext context, JobStore store) async {
               children: [
                 const Text('Catat transaksi', style: AppText.section),
                 const SizedBox(height: 10),
-                SegmentedButton<bool>(
+                AppSegmentedControl<bool>(
+                  key: const ValueKey('wealth-entry-type-switch'),
                   segments: const [
                     ButtonSegment(
                       value: true,

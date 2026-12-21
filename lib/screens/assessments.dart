@@ -178,7 +178,7 @@ class _AssessmentBuilderPageState extends State<AssessmentBuilderPage> {
             child: Form(
               key: form,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                padding: pagePadding,
                 children: [
                   PageTitle(
                     'Tes Seleksi Kerja',
@@ -643,7 +643,7 @@ class _AssessmentTestPageState extends State<AssessmentTestPage> {
                     ],
                   )
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                    padding: pagePadding,
                     children: [
                       PageTitle(
                         '${assessment?['title'] ?? 'Tes Seleksi'}',

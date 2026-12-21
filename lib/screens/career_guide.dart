@@ -84,7 +84,7 @@ class CareerGuide extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(title: const Text('Progres persiapan')),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: pagePadding,
           children: [
             const PageTitle(
               'Progres persiapanmu.',

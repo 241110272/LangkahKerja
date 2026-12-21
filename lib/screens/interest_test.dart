@@ -86,7 +86,7 @@ class _InterestTestPageState extends State<InterestTestPage> {
               constraints: const BoxConstraints(maxWidth: 880),
               child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                padding: pagePadding,
                 children: [
                   AppCard(
                     padding: const EdgeInsets.all(14),

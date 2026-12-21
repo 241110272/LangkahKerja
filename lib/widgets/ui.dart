@@ -137,6 +137,52 @@ class AppHeader extends StatelessWidget {
   );
 }
 
+/// Full-width section switch with fixed-width segments. The selected check
+/// icon is disabled so choosing another segment never changes the control's
+/// width or shifts the surrounding layout.
+class AppSegmentedControl<T> extends StatelessWidget {
+  const AppSegmentedControl({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onSelectionChanged,
+    this.expanded = true,
+    this.compact = false,
+  });
+
+  final List<ButtonSegment<T>> segments;
+  final Set<T> selected;
+  final ValueChanged<Set<T>> onSelectionChanged;
+  final bool expanded;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<T>(
+    segments: segments,
+    selected: selected,
+    onSelectionChanged: onSelectionChanged,
+    showSelectedIcon: false,
+    expandedInsets: expanded ? EdgeInsets.zero : null,
+    style: SegmentedButton.styleFrom(
+      backgroundColor: Colors.white,
+      foregroundColor: muted,
+      selectedBackgroundColor: sage,
+      selectedForegroundColor: pine,
+      side: const BorderSide(color: line),
+      minimumSize: Size(compact ? 0 : 48, compact ? 38 : 48),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 9 : 14,
+        vertical: compact ? 6 : 10,
+      ),
+      textStyle: TextStyle(
+        fontFamily: 'Manrope',
+        fontSize: compact ? 12 : 13,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
 class PageTitle extends StatelessWidget {
   const PageTitle(this.title, {super.key, this.subtitle, this.trailing});
   final String title;

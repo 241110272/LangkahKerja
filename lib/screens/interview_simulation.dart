@@ -293,7 +293,8 @@ class _InterviewSimulationPageState extends State<InterviewSimulationPage> {
             ),
           ),
           const SizedBox(height: 12),
-          SegmentedButton<int>(
+          AppSegmentedControl<int>(
+            key: const ValueKey('interview-section-switch'),
             segments: const [
               ButtonSegment(value: 0, label: Text('Persiapan')),
               ButtonSegment(value: 1, label: Text('Latihan')),
